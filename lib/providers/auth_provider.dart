@@ -1,0 +1,109 @@
+import 'package:flutter/material.dart';
+import '../core/network/api_client.dart';
+import '../core/storage/local_storage_service.dart';
+import '../models/usuario_model.dart';
+
+class AuthProvider extends ChangeNotifier {
+  bool _carregando = false;
+  String? _erro;
+  UsuarioModel? _usuarioLogado;
+
+  bool get carregando => _carregando;
+  String? get erro => _erro;
+  UsuarioModel? get usuarioLogado => _usuarioLogado;
+  bool get estaAutenticado => LocalStorageService.estaLogado;
+  bool get isResgate => LocalStorageService.isEquipeResgate;
+
+  Future<void> carregarSessao() async {
+    if (LocalStorageService.estaLogado) {
+      _usuarioLogado = UsuarioModel(
+        idUsuario: LocalStorageService.getIdUsuario() ?? 0,
+        nome: LocalStorageService.getNomeUsuario() ?? '',
+        emailLogin: LocalStorageService.getEmailUsuario() ?? '',
+        perfil: LocalStorageService.getPerfilUsuario(),
+      );
+      notifyListeners();
+    }
+  }
+
+  Future<bool> login(String email, String senha) async {
+    _carregando = true;
+    _erro = null;
+    notifyListeners();
+
+    final response = await ApiClient.post(
+      '/auth/login',
+      body: {
+        'emailLogin': email.trim(),
+        'senha': senha,
+      },
+    );
+
+    _carregando = false;
+    if (response.sucesso && response.dados != null) {
+      final data = response.dados as Map<String, dynamic>;
+      await LocalStorageService.salvarSessao(
+        token: data['token'] ?? '',
+        idUsuario: data['idUsuario'] ?? 0,
+        nome: data['nome'] ?? '',
+        email: data['emailLogin'] ?? '',
+        perfil: data['perfil'] ?? 'TRIL',
+      );
+
+      _usuarioLogado = UsuarioModel(
+        idUsuario: data['idUsuario'] ?? 0,
+        nome: data['nome'] ?? '',
+        emailLogin: data['emailLogin'] ?? '',
+        perfil: data['perfil'],
+      );
+
+      notifyListeners();
+      return true;
+    } else {
+      _erro = response.mensagemErro ?? 'Erro ao realizar login';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> cadastrar({
+    required String nome,
+    required String email,
+    required String senha,
+    String? cidade,
+    String? estado,
+    String? endereco,
+  }) async {
+    _carregando = true;
+    _erro = null;
+    notifyListeners();
+
+    final response = await ApiClient.post(
+      '/auth/cadastro',
+      body: {
+        'nome': nome.trim(),
+        'emailLogin': email.trim(),
+        'senha': senha,
+        'cidade': cidade,
+        'estado': estado,
+        'endereco': endereco,
+      },
+    );
+
+    _carregando = false;
+    if (response.sucesso) {
+      notifyListeners();
+      return true;
+    } else {
+      _erro = response.mensagemErro ?? 'Erro ao cadastrar usuário';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> logout() async {
+    await LocalStorageService.limparSessao();
+    _usuarioLogado = null;
+    notifyListeners();
+  }
+}
