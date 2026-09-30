@@ -15,9 +15,17 @@ import 'screens/trilheiro/home_trilheiro_screen.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await LocalStorageService.init();
+  try {
+    await LocalStorageService.init();
+  } catch (e) {
+    debugPrint('Erro ao inicializar LocalStorageService: $e');
+  }
 
-  SyncService.instance.iniciarMonitoramento();
+  try {
+    SyncService.instance.iniciarMonitoramento();
+  } catch (e) {
+    debugPrint('Erro ao iniciar monitoramento SyncService: $e');
+  }
 
   runApp(const SafeRouteApp());
 }

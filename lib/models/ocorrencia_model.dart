@@ -44,8 +44,8 @@ class OcorrenciaModel {
   factory OcorrenciaModel.fromJson(Map<String, dynamic> json) {
     return OcorrenciaModel(
       idOcorrencia: json['idOcorrencia'] ?? 0,
-      idAtividade: json['idAtividade'],
-      trilhaRegiao: json['trilhaRegiao'],
+      idAtividade: json['idAtividade'] ?? (json['atividade'] != null ? json['atividade']['idAtividade'] : null),
+      trilhaRegiao: json['trilhaRegiao'] ?? (json['atividade'] != null ? json['atividade']['trilhaRegiao'] : null),
       idUsuarioVitima: json['idUsuarioVitima'] ?? json['idVitima'],
       nomeVitima: json['nomeVitima'],
       emailVitima: json['emailVitima'],

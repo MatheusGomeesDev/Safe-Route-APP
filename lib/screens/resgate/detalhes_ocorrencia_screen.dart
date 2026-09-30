@@ -1,8 +1,11 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
+import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
+import '../../models/setor_busca_model.dart';
 import '../../providers/resgate_provider.dart';
 
 class DetalhesOcorrenciaScreen extends StatefulWidget {
@@ -16,13 +19,166 @@ class DetalhesOcorrenciaScreen extends StatefulWidget {
 
 class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
   final MapController _mapController = MapController();
+  List<LatLng> _rotaVitima = [];
+  bool _carregandoRota = false;
+  bool _mapaPronto = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ResgateProvider>().carregarDetalhesOcorrencia(widget.idOcorrencia);
+      final resgate = context.read<ResgateProvider>();
+      resgate.carregarDetalhesOcorrencia(widget.idOcorrencia).then((_) {
+        final oc = resgate.ocorrenciaSelecionada;
+        if (oc != null && oc.idAtividade != null) {
+          _carregarRotaVitima(oc.idAtividade!);
+        }
+      });
+      resgate.carregarEquipes();
     });
+  }
+
+  Future<void> _carregarRotaVitima(int idAtividade) async {
+    if (!mounted) return;
+    setState(() => _carregandoRota = true);
+    final response = await ApiClient.get('/localizacoes/atividade/$idAtividade');
+    if (!mounted) return;
+    setState(() => _carregandoRota = false);
+
+    if (response.sucesso && response.dados is List) {
+      final lista = response.dados as List;
+      final List<LatLng> pontos = [];
+      for (final p in lista) {
+        if (p != null && p['latitude'] != null && p['longitude'] != null) {
+          pontos.add(LatLng((p['latitude'] as num).toDouble(), (p['longitude'] as num).toDouble()));
+        }
+      }
+      if (mounted) {
+        setState(() {
+          _rotaVitima = pontos;
+        });
+      }
+    }
+  }
+
+  /// Calcula os limites (bounding box) do quadrante [i] dentro de um grid
+  /// de busca com [total] setores, centrado em [center].
+  ///
+  /// O grid é calculado apenas pela posição do setor na lista (nunca pelo
+  /// texto de `codigoBloco`), o que evita que códigos fora do padrão
+  /// A1/A2/B1/B2 (ou substrings coincidentes, ex: "A10" contém "A1")
+  /// façam quadrantes se sobreporem ou saírem do lugar.
+  _SetorBounds _boundsDoSetor(LatLng center, int i, int total) {
+    const delta = 0.007; // ~750m por quadrante para cobrir a área de busca
+    final colunas = math.sqrt(total).ceil().clamp(1, total);
+    final linhas = (total / colunas).ceil();
+    final linha = i ~/ colunas;
+    final coluna = i % colunas;
+
+    // Centraliza o grid inteiro sobre o ponto da vítima.
+    final topo = center.latitude + (linhas * delta) / 2;
+    final esquerda = center.longitude - (colunas * delta) / 2;
+
+    final maxLat = topo - linha * delta;
+    final minLat = maxLat - delta;
+    final minLng = esquerda + coluna * delta;
+    final maxLng = minLng + delta;
+
+    return _SetorBounds(minLat: minLat, maxLat: maxLat, minLng: minLng, maxLng: maxLng);
+  }
+
+  List<Polygon> _gerarPoligonosSetores(LatLng center, List<SetorBuscaModel> setores) {
+    final polygons = <Polygon>[];
+
+    for (int i = 0; i < setores.length; i++) {
+      final s = setores[i];
+      final b = _boundsDoSetor(center, i, setores.length);
+      final minLat = b.minLat, maxLat = b.maxLat, minLng = b.minLng, maxLng = b.maxLng;
+
+      Color fillCor;
+      Color borderCor;
+      if (s.isNaoVerificado) {
+        fillCor = Colors.amber.withValues(alpha: 0.35);
+        borderCor = Colors.amber.shade900;
+      } else if (s.isEmBusca) {
+        fillCor = Colors.deepOrange.withValues(alpha: 0.4);
+        borderCor = Colors.deepOrange.shade900;
+      } else {
+        fillCor = Colors.green.withValues(alpha: 0.4);
+        borderCor = Colors.green.shade900;
+      }
+
+      polygons.add(
+        Polygon(
+          points: [
+            LatLng(maxLat, minLng),
+            LatLng(maxLat, maxLng),
+            LatLng(minLat, maxLng),
+            LatLng(minLat, minLng),
+          ],
+          color: fillCor,
+          borderColor: borderCor,
+          borderStrokeWidth: 3.0,
+        ),
+      );
+    }
+    return polygons;
+  }
+
+  List<Marker> _gerarMarcadoresSetores(LatLng center, List<SetorBuscaModel> setores) {
+    final markers = <Marker>[];
+
+    for (int i = 0; i < setores.length; i++) {
+      final s = setores[i];
+      final b = _boundsDoSetor(center, i, setores.length);
+      final cLat = (b.minLat + b.maxLat) / 2;
+      final cLng = (b.minLng + b.maxLng) / 2;
+
+      Color badgeCor = s.isNaoVerificado
+          ? Colors.amber.shade900
+          : s.isEmBusca
+              ? Colors.deepOrange.shade900
+              : Colors.green.shade900;
+
+      markers.add(
+        Marker(
+          point: LatLng(cLat, cLng),
+          width: 90,
+          height: 32,
+          child: GestureDetector(
+            onTap: () {
+              if (_mapaPronto) {
+                _mapController.move(LatLng(cLat, cLng), 16.0);
+              }
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+              decoration: BoxDecoration(
+                color: badgeCor,
+                borderRadius: BorderRadius.circular(8),
+                boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4, offset: Offset(0, 2))],
+                border: Border.all(color: Colors.white, width: 1.5),
+              ),
+              child: Center(
+                child: Text(
+                  '${s.codigoBloco} (${s.statusSetor})',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 10),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return markers;
+  }
+
+  void _focarNoSetor(LatLng center, String codigo, int i, int total) {
+    if (!_mapaPronto) return;
+    final b = _boundsDoSetor(center, i, total);
+    final cLat = (b.minLat + b.maxLat) / 2;
+    final cLng = (b.minLng + b.maxLng) / 2;
+    _mapController.move(LatLng(cLat, cLng), 16.0);
   }
 
   void _modalDividirSetores(BuildContext context) {
@@ -37,14 +193,14 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Informe os códigos dos blocos/setores separados por vírgula:',
+              'Informe os códigos dos quadrantes/setores separados por vírgula:',
               style: TextStyle(fontSize: 13, color: Colors.grey),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: blocosCtrl,
               decoration: const InputDecoration(
-                labelText: 'Códigos dos Blocos',
+                labelText: 'Códigos dos Quadrantes',
                 hintText: 'Ex: A1, A2, B1, B2',
               ),
             ),
@@ -56,6 +212,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
             child: const Text('CANCELAR'),
           ),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.darkBlue),
             onPressed: () async {
               final lista = blocosCtrl.text
                   .split(',')
@@ -67,7 +224,12 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
               Navigator.of(ctx).pop();
 
               final resgate = context.read<ResgateProvider>();
-              await resgate.dividirAreaEmSetores(widget.idOcorrencia, lista);
+              final ok = await resgate.dividirAreaEmSetores(widget.idOcorrencia, lista);
+              if (!ok && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(resgate.erro ?? 'Erro ao criar setores')),
+                );
+              }
             },
             child: const Text('CRIAR SETORES'),
           ),
@@ -127,14 +289,57 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
     final resgate = context.watch<ResgateProvider>();
     final oc = resgate.ocorrenciaSelecionada;
 
-    if (resgate.carregando || oc == null) {
+    if (resgate.carregando && oc == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Detalhes da Ocorrência')),
+        appBar: AppBar(
+          title: const Text('Detalhes da Ocorrência'),
+          backgroundColor: AppTheme.darkBlue,
+        ),
         body: const Center(child: CircularProgressIndicator(color: AppTheme.darkBlue)),
       );
     }
 
-    final pontoVitima = LatLng(oc.latitudeEmergencia, oc.longitudeEmergencia);
+    if (oc == null) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Detalhes da Ocorrência'),
+          backgroundColor: AppTheme.darkBlue,
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.error_outline, size: 60, color: Colors.red),
+                const SizedBox(height: 16),
+                Text(
+                  resgate.erro ?? 'Não foi possível carregar os dados da ocorrência #${widget.idOcorrencia}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton.icon(
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Tentar Novamente'),
+                  onPressed: () {
+                    resgate.carregarDetalhesOcorrencia(widget.idOcorrencia);
+                  },
+                )
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final pontoVitima = LatLng(
+      oc.latitudeEmergencia != 0.0 ? oc.latitudeEmergencia : -25.4351,
+      oc.longitudeEmergencia != 0.0 ? oc.longitudeEmergencia : -49.1587,
+    );
+
+    final String? obs = oc.observacoes;
+    final List<SetorBuscaModel> listaSetores = oc.setores ?? [];
 
     return Scaffold(
       appBar: AppBar(
@@ -173,9 +378,9 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                           ),
                       ],
                     ),
-                    if (oc.observacoes != null && oc.observacoes!.isNotEmpty) ...[
+                    if (obs != null && obs.trim().isNotEmpty) ...[
                       const SizedBox(height: 8),
-                      Text('Obs: ${oc.observacoes}', style: const TextStyle(fontStyle: FontStyle.italic)),
+                      Text('Obs: $obs', style: const TextStyle(fontStyle: FontStyle.italic)),
                     ],
                   ],
                 ),
@@ -184,40 +389,143 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
             const SizedBox(height: 16),
 
             // Mapa Tático da Ocorrência (RF11)
-            const Text('Mapa Tático & Localização da Vítima (RF11)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Mapa Tático & Localização da Vítima (RF11)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                if (_carregandoRota)
+                  const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.darkBlue),
+                  ),
+              ],
+            ),
             const SizedBox(height: 8),
             Container(
-              height: 260,
+              height: 340,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.grey.shade300),
+                border: Border.all(color: Colors.grey.shade300, width: 1.5),
+                boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 3))],
               ),
               clipBehavior: Clip.antiAlias,
-              child: FlutterMap(
-                mapController: _mapController,
-                options: MapOptions(
-                  initialCenter: pontoVitima,
-                  initialZoom: 15.0,
-                ),
+              child: Stack(
                 children: [
-                  TileLayer(
-                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.saferoute.app',
-                  ),
-                  MarkerLayer(
-                    markers: [
-                      Marker(
-                        point: pontoVitima,
-                        width: 50,
-                        height: 50,
-                        child: const Column(
-                          children: [
-                            Icon(Icons.warning, color: AppTheme.sosRed, size: 36),
-                            Text('SOS', style: TextStyle(color: AppTheme.sosRed, fontWeight: FontWeight.bold, fontSize: 10)),
+                  FlutterMap(
+                    mapController: _mapController,
+                    options: MapOptions(
+                      initialCenter: pontoVitima,
+                      initialZoom: 14.5,
+                      minZoom: 4,
+                      maxZoom: 18,
+                      onMapReady: () {
+                        if (mounted) {
+                          setState(() {
+                            _mapaPronto = true;
+                          });
+                        }
+                      },
+                    ),
+                    children: [
+                      TileLayer(
+                        urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        userAgentPackageName: 'com.saferoute.app',
+                      ),
+                      if (_rotaVitima.isNotEmpty)
+                        PolylineLayer(
+                          polylines: [
+                            Polyline(
+                              points: _rotaVitima,
+                              strokeWidth: 4.0,
+                              color: AppTheme.primaryGreen,
+                            ),
                           ],
                         ),
+                      if (listaSetores.isNotEmpty) ...[
+                        PolygonLayer(
+                          polygons: _gerarPoligonosSetores(pontoVitima, listaSetores),
+                        ),
+                        MarkerLayer(
+                          markers: _gerarMarcadoresSetores(pontoVitima, listaSetores),
+                        ),
+                      ],
+                      MarkerLayer(
+                        markers: [
+                          Marker(
+                            point: pontoVitima,
+                            width: 60,
+                            height: 60,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                    boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 4)],
+                                    border: Border.all(color: AppTheme.sosRed, width: 2),
+                                  ),
+                                  child: const Icon(Icons.warning, color: AppTheme.sosRed, size: 24),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.sosRed,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: const Text('SOS', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 9)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ],
+                  ),
+                  // Controles de Navegação no Mapa
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: Column(
+                      children: [
+                        FloatingActionButton.small(
+                          heroTag: 'btnZoomIn',
+                          backgroundColor: Colors.white,
+                          onPressed: () {
+                            if (_mapaPronto) {
+                              final curr = _mapController.camera.zoom;
+                              _mapController.move(_mapController.camera.center, curr + 1);
+                            }
+                          },
+                          child: const Icon(Icons.add, color: AppTheme.darkBlue),
+                        ),
+                        const SizedBox(height: 6),
+                        FloatingActionButton.small(
+                          heroTag: 'btnZoomOut',
+                          backgroundColor: Colors.white,
+                          onPressed: () {
+                            if (_mapaPronto) {
+                              final curr = _mapController.camera.zoom;
+                              _mapController.move(_mapController.camera.center, curr - 1);
+                            }
+                          },
+                          child: const Icon(Icons.remove, color: AppTheme.darkBlue),
+                        ),
+                        const SizedBox(height: 6),
+                        FloatingActionButton.small(
+                          heroTag: 'btnCenterVitima',
+                          backgroundColor: AppTheme.sosRed,
+                          onPressed: () {
+                            if (_mapaPronto) {
+                              _mapController.move(pontoVitima, 15.0);
+                            }
+                          },
+                          child: const Icon(Icons.my_location, color: Colors.white),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -274,7 +582,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
             ),
             const SizedBox(height: 6),
 
-            if (oc.setores == null || oc.setores!.isEmpty)
+            if (listaSetores.isEmpty)
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -294,7 +602,9 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                 ),
               )
             else
-              ...oc.setores!.map((s) {
+              ...listaSetores.asMap().entries.map((entry) {
+                final i = entry.key;
+                final s = entry.value;
                 Color cor;
                 if (s.isNaoVerificado) {
                   cor = Colors.grey;
@@ -306,36 +616,73 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
 
                 return Card(
                   margin: const EdgeInsets.only(bottom: 10),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: cor.withOpacity(0.2),
-                      child: Text(s.codigoBloco, style: TextStyle(fontWeight: FontWeight.bold, color: cor)),
-                    ),
-                    title: Text('Bloco ${s.codigoBloco} - ${s.statusSetorDescricao ?? s.statusSetor}'),
-                    subtitle: Text(s.identificacaoEquipe != null ? 'Equipe: ${s.identificacaoEquipe}' : 'Aguardando atribuição de equipe'),
-                    trailing: s.isNaoVerificado
-                        ? OutlinedButton(
-                            child: const Text('ASSUMIR'),
-                            onPressed: () async {
-                              final minhaEq = resgate.minhaEquipe;
-                              if (minhaEq != null) {
-                                await resgate.assumirSetor(s.idSetor, minhaEq.idEquipe, oc.idOcorrencia);
-                              } else {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Você não está vinculado a uma equipe')),
-                                );
-                              }
-                            },
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor: cor.withValues(alpha: 0.2),
+                          child: Text(s.codigoBloco, style: TextStyle(fontWeight: FontWeight.bold, color: cor)),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Bloco ${s.codigoBloco} - ${s.statusSetorDescricao ?? s.statusSetor}',
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                s.identificacaoEquipe != null ? 'Equipe: ${s.identificacaoEquipe}' : 'Aguardando equipe',
+                                style: const TextStyle(fontSize: 12, color: Colors.grey),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.center_focus_strong, color: AppTheme.darkBlue),
+                          tooltip: 'Focar quadrante no mapa',
+                          onPressed: () => _focarNoSetor(pontoVitima, s.codigoBloco, i, listaSetores.length),
+                        ),
+                        const SizedBox(width: 6),
+                        if (s.isNaoVerificado)
+                          SizedBox(
+                            width: 100,
+                            height: 36,
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: Size.zero,
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                              ),
+                              onPressed: () async {
+                                final minhaEq = resgate.minhaEquipe;
+                                await resgate.assumirSetor(s.idSetor, minhaEq?.idEquipe, oc.idOcorrencia);
+                              },
+                              child: const Text('ASSUMIR', style: TextStyle(fontSize: 12)),
+                            ),
                           )
-                        : s.isEmBusca
-                            ? ElevatedButton(
-                                style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
-                                child: const Text('CONCLUIR'),
-                                onPressed: () async {
-                                  await resgate.atualizarStatusSetor(s.idSetor, 'VERI', oc.idOcorrencia);
-                                },
-                              )
-                            : const Icon(Icons.check_circle, color: Colors.green),
+                        else if (s.isEmBusca)
+                          SizedBox(
+                            width: 100,
+                            height: 36,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.green,
+                                minimumSize: Size.zero,
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                              ),
+                              onPressed: () async {
+                                await resgate.atualizarStatusSetor(s.idSetor, 'VERI', oc.idOcorrencia);
+                              },
+                              child: const Text('CONCLUIR', style: TextStyle(fontSize: 12)),
+                            ),
+                          )
+                        else
+                          const Icon(Icons.check_circle, color: Colors.green, size: 28),
+                      ],
+                    ),
                   ),
                 );
               }),
@@ -345,3 +692,18 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
     );
   }
 }
+
+class _SetorBounds {
+  final double minLat;
+  final double maxLat;
+  final double minLng;
+  final double maxLng;
+
+  const _SetorBounds({
+    required this.minLat,
+    required this.maxLat,
+    required this.minLng,
+    required this.maxLng,
+  });
+}
+

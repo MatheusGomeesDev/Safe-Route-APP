@@ -250,9 +250,11 @@ class AppDatabase {
     }
 
     final db = await database;
-    await db!.delete('localizacoesPendentes');
-    await db!.delete('ocorrenciasPendentes');
-    await db!.delete('atividadesCache');
-    await db!.delete('pontosCache');
+    if (db != null) {
+      await db.delete('localizacoesPendentes');
+      await db.delete('ocorrenciasPendentes');
+      await db.delete('atividadesCache');
+      await db.delete('pontosCache');
+    }
   }
 }

@@ -74,6 +74,7 @@ class ResgateProvider extends ChangeNotifier {
     final response = await ApiClient.post(
       '/resgate/ocorrencias/$idOcorrencia/setores',
       body: {
+        'idOcorrencia': idOcorrencia,
         'codigosBlocos': codigos,
       },
     );
@@ -89,14 +90,16 @@ class ResgateProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> assumirSetor(int idSetor, int idEquipe, int idOcorrencia) async {
+  Future<bool> assumirSetor(int idSetor, int? idEquipe, int idOcorrencia) async {
     _carregando = true;
     _erro = null;
     notifyListeners();
 
-    final response = await ApiClient.put(
-      '/resgate/setores/$idSetor/assumir?idEquipe=$idEquipe',
-    );
+    final url = (idEquipe != null && idEquipe > 0)
+        ? '/resgate/setores/$idSetor/assumir?idEquipe=$idEquipe'
+        : '/resgate/setores/$idSetor/assumir';
+
+    final response = await ApiClient.put(url);
 
     _carregando = false;
     if (response.sucesso) {

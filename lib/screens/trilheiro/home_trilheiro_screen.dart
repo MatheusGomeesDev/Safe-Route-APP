@@ -345,26 +345,19 @@ class _HomeTrilheiroScreenState extends State<HomeTrilheiroScreen> {
                   ),
                 ),
               ] else ...[
-                ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: ativProvider.historico.length,
-                  itemBuilder: (ctx, i) {
-                    final h = ativProvider.historico[i];
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      child: ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: AppTheme.lightGreen,
-                          child: Icon(Icons.hiking, color: AppTheme.primaryGreen),
-                        ),
-                        title: Text(h.trilhaRegiao, style: const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: Text('Data: ${h.horarioInicio.day}/${h.horarioInicio.month}/${h.horarioInicio.year} - ${h.statusAtividade}'),
-                        trailing: const Icon(Icons.chevron_right),
+                for (final h in ativProvider.historico)
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    child: ListTile(
+                      leading: const CircleAvatar(
+                        backgroundColor: AppTheme.lightGreen,
+                        child: Icon(Icons.hiking, color: AppTheme.primaryGreen),
                       ),
-                    );
-                  },
-                ),
+                      title: Text(h.trilhaRegiao, style: const TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: Text('Data: ${h.horarioInicio.day}/${h.horarioInicio.month}/${h.horarioInicio.year} - ${h.statusAtividade}'),
+                      trailing: const Icon(Icons.chevron_right),
+                    ),
+                  ),
               ],
             ],
           ),

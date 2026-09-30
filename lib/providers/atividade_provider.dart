@@ -29,26 +29,30 @@ class AtividadeProvider extends ChangeNotifier {
     _carregando = true;
     notifyListeners();
 
-    // 1. Buscar atividade ativa no backend
-    final resAtiva = await ApiClient.get('/atividades/ativa');
-    if (resAtiva.sucesso && resAtiva.dados != null) {
-      _atividadeAtiva = AtividadeModel.fromJson(resAtiva.dados);
-      if (_atividadeAtiva!.estaEmAndamento) {
-        _iniciarRastreamentoGps();
-        await _carregarRotaExistente(_atividadeAtiva!.idAtividade);
+    try {
+      // 1. Buscar atividade ativa no backend
+      final resAtiva = await ApiClient.get('/atividades/ativa');
+      if (resAtiva.sucesso && resAtiva.dados != null) {
+        _atividadeAtiva = AtividadeModel.fromJson(resAtiva.dados);
+        if (_atividadeAtiva!.estaEmAndamento) {
+          _iniciarRastreamentoGps();
+          await _carregarRotaExistente(_atividadeAtiva!.idAtividade);
+        }
+      } else {
+        _atividadeAtiva = null;
       }
-    } else {
-      _atividadeAtiva = null;
-    }
 
-    // 2. Buscar histórico
-    final resHist = await ApiClient.get('/atividades/historico');
-    if (resHist.sucesso && resHist.dados is List) {
-      _historico = (resHist.dados as List).map((a) => AtividadeModel.fromJson(a)).toList();
+      // 2. Buscar histórico
+      final resHist = await ApiClient.get('/atividades/historico');
+      if (resHist.sucesso && resHist.dados is List) {
+        _historico = (resHist.dados as List).map((a) => AtividadeModel.fromJson(a)).toList();
+      }
+    } catch (e) {
+      debugPrint('Erro ao carregar atividade ativa ou historico: $e');
+    } finally {
+      _carregando = false;
+      notifyListeners();
     }
-
-    _carregando = false;
-    notifyListeners();
   }
 
   Future<bool> prepararAtividade({
@@ -139,38 +143,44 @@ class AtividadeProvider extends ChangeNotifier {
 
   void _iniciarRastreamentoGps() {
     _gpsSubscription?.cancel();
-    _gpsSubscription = GpsService.ouvirMudancasPosicao().listen((position) async {
-      final ponto = LatLng(position.latitude, position.longitude);
-      _posicaoAtual = ponto;
-      _rotaGpsAtual.add(ponto);
-      notifyListeners();
+    try {
+      _gpsSubscription = GpsService.ouvirMudancasPosicao().listen((position) async {
+        final ponto = LatLng(position.latitude, position.longitude);
+        _posicaoAtual = ponto;
+        _rotaGpsAtual.add(ponto);
+        notifyListeners();
 
-      if (_atividadeAtiva != null) {
-        final idAtiv = _atividadeAtiva!.idAtividade;
-        final now = DateTime.now();
+        if (_atividadeAtiva != null) {
+          final idAtiv = _atividadeAtiva!.idAtividade;
+          final now = DateTime.now();
 
-        // Envio online com fallback para gravação local SQLite offline
-        final response = await ApiClient.post(
-          '/localizacoes',
-          body: {
-            'idAtividade': idAtiv,
-            'latitude': position.latitude,
-            'longitude': position.longitude,
-            'dataHoraRegistro': now.toIso8601String(),
-          },
-        );
-
-        if (!response.sucesso) {
-          // Salva na fila local do SQLite como PENDENTE (RNF04, RNF05)
-          await AppDatabase.instance.inserirLocalizacaoPendente(
-            idAtiv,
-            position.latitude,
-            position.longitude,
-            now,
+          // Envio online com fallback para gravação local SQLite offline
+          final response = await ApiClient.post(
+            '/localizacoes',
+            body: {
+              'idAtividade': idAtiv,
+              'latitude': position.latitude,
+              'longitude': position.longitude,
+              'dataHoraRegistro': now.toIso8601String(),
+            },
           );
+
+          if (!response.sucesso) {
+            // Salva na fila local do SQLite como PENDENTE (RNF04, RNF05)
+            await AppDatabase.instance.inserirLocalizacaoPendente(
+              idAtiv,
+              position.latitude,
+              position.longitude,
+              now,
+            );
+          }
         }
-      }
-    });
+      }, onError: (err) {
+        debugPrint('Erro no GPS stream: $err');
+      });
+    } catch (e) {
+      debugPrint('Erro ao iniciar rastreamento GPS: $e');
+    }
   }
 
   void _pararRastreamentoGps() {
