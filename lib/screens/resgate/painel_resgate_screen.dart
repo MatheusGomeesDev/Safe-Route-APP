@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/resgate_provider.dart';
+import '../../models/ocorrencia_model.dart';
 import '../auth/login_screen.dart';
 import 'detalhes_ocorrencia_screen.dart';
 
@@ -35,21 +36,6 @@ class _PainelResgateScreenState extends State<PainelResgateScreen> {
         return Colors.grey;
       default:
         return Colors.grey;
-    }
-  }
-
-  String _getTextoStatus(String status) {
-    switch (status) {
-      case 'ABER':
-        return 'Aberta (SOS)';
-      case 'BUSC':
-        return 'Em Busca';
-      case 'LOCA':
-        return 'Pessoa Localizada';
-      case 'ENCE':
-        return 'Encerrada';
-      default:
-        return status;
     }
   }
 
@@ -109,7 +95,7 @@ class _PainelResgateScreenState extends State<PainelResgateScreen> {
                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppTheme.darkBlue),
                                 ),
                                 const Text(
-                                  'Acesso restrito ao centro de operações SAR (RF10, RN03)',
+                                  'Acesso restrito ao centro de operações SAR',
                                   style: TextStyle(fontSize: 12, color: Colors.black54),
                                 ),
                               ],
@@ -194,7 +180,7 @@ class _PainelResgateScreenState extends State<PainelResgateScreen> {
                                               borderRadius: BorderRadius.circular(8),
                                             ),
                                             child: Text(
-                                              _getTextoStatus(oc.statusOcorrencia),
+                                              OcorrenciaModel.descricaoStatus(oc.statusOcorrencia),
                                               style: TextStyle(
                                                 color: corStatus,
                                                 fontWeight: FontWeight.bold,

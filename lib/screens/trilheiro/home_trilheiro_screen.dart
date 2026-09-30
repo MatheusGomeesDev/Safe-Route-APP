@@ -38,7 +38,7 @@ class _HomeTrilheiroScreenState extends State<HomeTrilheiroScreen> {
           ],
         ),
         content: const Text(
-          'Suas coordenadas GPS atuais serão capturadas e enviadas imediatamente para a central de busca e salvamento.\n\nSe você estiver sem internet, o alerta será gravado como PENDENTE e enviado na primeira reconexão (RN05).',
+          'Suas coordenadas GPS atuais serão capturadas e enviadas imediatamente para a central de busca e salvamento.\n\nSe você estiver sem internet, o alerta será gravado como pendente e enviado na primeira reconexão.',
         ),
         actions: [
           TextButton(
@@ -182,7 +182,7 @@ class _HomeTrilheiroScreenState extends State<HomeTrilheiroScreen> {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
-                                ativ.statusAtividade,
+                                ativ.statusAtividadeDescricao,
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
@@ -306,7 +306,7 @@ class _HomeTrilheiroScreenState extends State<HomeTrilheiroScreen> {
                     child: _buildMenuCard(
                       icon: Icons.contact_phone_outlined,
                       titulo: 'Contatos de Emergência',
-                      subtitulo: 'Até 3 contatos (RN01)',
+                      subtitulo: 'Até 3 contatos',
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => const ContatosScreen()),
@@ -354,7 +354,7 @@ class _HomeTrilheiroScreenState extends State<HomeTrilheiroScreen> {
                         child: Icon(Icons.hiking, color: AppTheme.primaryGreen),
                       ),
                       title: Text(h.trilhaRegiao, style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text('Data: ${h.horarioInicio.day}/${h.horarioInicio.month}/${h.horarioInicio.year} - ${h.statusAtividade}'),
+                      subtitle: Text('Data: ${h.horarioInicio.day}/${h.horarioInicio.month}/${h.horarioInicio.year} - ${h.statusAtividadeDescricao}'),
                       trailing: const Icon(Icons.chevron_right),
                     ),
                   ),

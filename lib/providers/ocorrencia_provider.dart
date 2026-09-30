@@ -28,7 +28,7 @@ class OcorrenciaProvider extends ChangeNotifier {
     final pos = await GpsService.obterPosicaoAtual();
     if (pos == null) {
       _enviandoSos = false;
-      _mensagemRetorno = 'Não foi possível obter as coordenadas GPS para confirmar o SOS (RN04)';
+      _mensagemRetorno = 'Não foi possível obter as coordenadas GPS para confirmar o SOS';
       notifyListeners();
       return false;
     }

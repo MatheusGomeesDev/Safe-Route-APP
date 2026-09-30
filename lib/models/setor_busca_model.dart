@@ -32,4 +32,20 @@ class SetorBuscaModel {
   bool get isNaoVerificado => statusSetor == 'NAOV';
   bool get isEmBusca => statusSetor == 'BUSC';
   bool get isVerificado => statusSetor == 'VERI';
+
+  String get statusSetorDescricaoOuCodigo {
+    if (statusSetorDescricao != null && statusSetorDescricao!.isNotEmpty) {
+      return statusSetorDescricao!;
+    }
+    switch (statusSetor) {
+      case 'NAOV':
+        return 'Não Verificado';
+      case 'BUSC':
+        return 'Em Busca';
+      case 'VERI':
+        return 'Verificado';
+      default:
+        return statusSetor;
+    }
+  }
 }

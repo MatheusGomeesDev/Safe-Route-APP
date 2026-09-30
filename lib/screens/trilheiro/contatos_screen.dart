@@ -38,7 +38,7 @@ class _ContatosScreenState extends State<ContatosScreen> {
     if (_contatos.length >= 3) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Limite máximo de 3 contatos de emergência atingido (RN01)'),
+          content: Text('Limite máximo de 3 contatos de emergência atingido'),
           backgroundColor: AppTheme.sosRed,
         ),
       );
@@ -143,7 +143,7 @@ class _ContatosScreenState extends State<ContatosScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Cadastre até 3 pessoas de confiança para serem acionadas em caso de resgate (${_contatos.length}/3 cadastrados - RN01).',
+                            'Cadastre até 3 pessoas de confiança para serem acionadas em caso de resgate (${_contatos.length}/3 cadastrados).',
                             style: const TextStyle(fontSize: 13, color: AppTheme.primaryDark),
                           ),
                         ),

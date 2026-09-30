@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
+import '../../models/ocorrencia_model.dart';
 import '../../models/setor_busca_model.dart';
 import '../../providers/resgate_provider.dart';
 
@@ -161,8 +162,8 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
               ),
               child: Center(
                 child: Text(
-                  '${s.codigoBloco} (${s.statusSetor})',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 10),
+                  s.codigoBloco,
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
                 ),
               ),
             ),
@@ -187,7 +188,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Dividir Área em Setores (RF12)'),
+        title: const Text('Dividir Área em Setores'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -244,15 +245,15 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
     switch (statusAtual) {
       case 'ABER':
         proximoStatus = 'BUSC';
-        titulo = 'Iniciar Busca Tática (BUSC)?';
+        titulo = 'Iniciar Busca Tática?';
         break;
       case 'BUSC':
         proximoStatus = 'LOCA';
-        titulo = 'Marcar Vítima como Localizada (LOCA)?';
+        titulo = 'Marcar Vítima como Localizada?';
         break;
       case 'LOCA':
         proximoStatus = 'ENCE';
-        titulo = 'Encerrar Ocorrência (ENCE)?';
+        titulo = 'Encerrar Ocorrência?';
         break;
       default:
         return;
@@ -262,7 +263,10 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(titulo),
-        content: Text('Deseja avançar a ocorrência de $statusAtual para $proximoStatus (RN06)?'),
+        content: Text(
+          'Deseja avançar a ocorrência de ${OcorrenciaModel.descricaoStatus(statusAtual)} '
+          'para ${OcorrenciaModel.descricaoStatus(proximoStatus)}?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
@@ -343,7 +347,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Ocorrência #${oc.idOcorrencia} - ${oc.statusOcorrencia}'),
+        title: Text('Ocorrência #${oc.idOcorrencia} - ${oc.statusOcorrenciaDescricao}'),
         backgroundColor: AppTheme.darkBlue,
       ),
       body: SingleChildScrollView(
@@ -363,7 +367,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'STATUS: ${oc.statusOcorrencia}',
+                          'STATUS: ${oc.statusOcorrenciaDescricao}',
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppTheme.darkBlue),
                         ),
                         if (!oc.estaEncerrada)
@@ -388,11 +392,11 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Mapa Tático da Ocorrência (RF11)
+            // Mapa Tático da Ocorrência
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Mapa Tático & Localização da Vítima (RF11)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                const Text('Mapa Tático & Localização da Vítima', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                 if (_carregandoRota)
                   const SizedBox(
                     width: 14,
@@ -532,8 +536,8 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
             ),
             const SizedBox(height: 20),
 
-            // Dados da Vítima (RN03: endereço liberado durante resgate ativo)
-            const Text('Dados da Vítima (Protegidos - RN03)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+            // Dados da Vítima (endereço liberado durante resgate ativo)
+            const Text('Dados da Vítima (Protegidos)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
             const SizedBox(height: 8),
             Card(
               child: Padding(
@@ -545,9 +549,9 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                     const SizedBox(height: 4),
                     Text('E-mail: ${oc.emailVitima ?? "Não informado"}'),
                     const SizedBox(height: 4),
-                    Text('Endereço: ${oc.enderecoVitima ?? "Não informado (Liberado via RN03)"}'),
+                    Text('Endereço: ${oc.enderecoVitima ?? "Não informado"}'),
                     const Divider(height: 20),
-                    const Text('Contatos de Emergência Cadastrados (RF02):', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                    const Text('Contatos de Emergência Cadastrados:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                     const SizedBox(height: 6),
                     if (oc.contatosEmergencia == null || oc.contatosEmergencia!.isEmpty)
                       const Text('Nenhum contato cadastrado pela vítima.', style: TextStyle(color: Colors.grey))
@@ -568,11 +572,11 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
             ),
             const SizedBox(height: 20),
 
-            // Gestão Tática de Setores de Busca (RF12, RF13, RF14)
+            // Gestão Tática de Setores de Busca
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Setores de Busca (RF12, RF13)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                const Text('Setores de Busca', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                 TextButton.icon(
                   icon: const Icon(Icons.grid_view, size: 16),
                   label: const Text('Dividir Setores'),
@@ -630,7 +634,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Bloco ${s.codigoBloco} - ${s.statusSetorDescricao ?? s.statusSetor}',
+                                'Bloco ${s.codigoBloco} - ${s.statusSetorDescricaoOuCodigo}',
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                               ),
                               const SizedBox(height: 2),

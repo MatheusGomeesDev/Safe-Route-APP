@@ -74,4 +74,21 @@ class OcorrenciaModel {
   bool get estaEmBusca => statusOcorrencia == 'BUSC';
   bool get estaLocalizada => statusOcorrencia == 'LOCA';
   bool get estaEncerrada => statusOcorrencia == 'ENCE';
+
+  String get statusOcorrenciaDescricao => descricaoStatus(statusOcorrencia);
+
+  static String descricaoStatus(String codigo) {
+    switch (codigo) {
+      case 'ABER':
+        return 'Aberta (SOS)';
+      case 'BUSC':
+        return 'Em Busca';
+      case 'LOCA':
+        return 'Pessoa Localizada';
+      case 'ENCE':
+        return 'Encerrada';
+      default:
+        return codigo;
+    }
+  }
 }

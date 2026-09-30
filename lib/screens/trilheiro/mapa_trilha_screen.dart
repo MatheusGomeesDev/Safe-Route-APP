@@ -45,7 +45,7 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
           ],
         ),
         content: const Text(
-          'Suas coordenadas GPS atuais serão confirmadas e enviadas para a central de resgate.\n\nSem internet, o alerta fica como PENDENTE e é sincronizado automaticamente (RN05).',
+          'Suas coordenadas GPS atuais serão confirmadas e enviadas para a central de resgate.\n\nSem internet, o alerta fica como pendente e é sincronizado automaticamente assim que a conexão voltar.',
         ),
         actions: [
           TextButton(
@@ -262,7 +262,7 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
                     const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
-                        'Recurso de retorno ativo: siga a linha verde traçada pelo seu percurso de ida. (Aviso RN08: Auxílio de orientação, não garante a segurança do caminho).',
+                        'Recurso de retorno ativo: siga a linha verde traçada pelo seu percurso de ida. (Aviso: auxílio de orientação, não garante a segurança do caminho).',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
                       ),
                     ),
@@ -293,7 +293,7 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
                   heroTag: 'btnRetorno',
                   backgroundColor: Colors.white,
                   foregroundColor: Colors.blue.shade700,
-                  tooltip: 'Auxílio de Retorno (RF07)',
+                  tooltip: 'Auxílio de Retorno',
                   onPressed: () {
                     setState(() => _mostrarAvisoRetorno = !_mostrarAvisoRetorno);
                   },

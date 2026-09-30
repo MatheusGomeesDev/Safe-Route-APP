@@ -58,4 +58,17 @@ class AtividadeModel {
   bool get estaEmAndamento => statusAtividade == 'INCD';
   bool get estaPreparada => statusAtividade == 'PREP';
   bool get estaFinalizada => statusAtividade == 'FINA';
+
+  String get statusAtividadeDescricao {
+    switch (statusAtividade) {
+      case 'PREP':
+        return 'Previamente Preparada';
+      case 'INCD':
+        return 'Iniciada';
+      case 'FINA':
+        return 'Finalizada';
+      default:
+        return statusAtividade;
+    }
+  }
 }

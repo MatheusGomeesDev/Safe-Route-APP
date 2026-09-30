@@ -144,7 +144,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
                 decoration: const InputDecoration(
                   labelText: 'Endereço Residencial (Protegido)',
                   prefixIcon: Icon(Icons.home_outlined, color: AppTheme.primaryGreen),
-                  helperText: 'Apenas equipes de socorro em resgate ativo têm acesso (RN03)',
+                  helperText: 'Apenas equipes de socorro em resgate ativo têm acesso',
                 ),
               ),
               const SizedBox(height: 30),
