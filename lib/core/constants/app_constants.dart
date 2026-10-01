@@ -26,6 +26,9 @@ class AppConstants {
   static const String statusSetorBusc = 'BUSC';
   static const String statusSetorVeri = 'VERI';
 
+  // Grid de Setores de Busca (ver core/utils/grid_math.dart)
+  static const double gridZoomMinimo = 15.0;
+
   // Perfis
   static const String perfilTrilheiro = 'TRIL';
   static const String perfilResgate = 'RESG';

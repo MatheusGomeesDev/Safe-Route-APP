@@ -59,6 +59,10 @@ class ResgateProvider extends ChangeNotifier {
       notifyListeners();
     }
 
+    await _carregarMinhaEquipe();
+  }
+
+  Future<void> _carregarMinhaEquipe() async {
     final resMinha = await ApiClient.get('/resgate/equipes/minha');
     if (resMinha.sucesso && resMinha.dados != null) {
       _minhaEquipe = EquipeResgateModel.fromJson(resMinha.dados);
@@ -66,16 +70,16 @@ class ResgateProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> dividirAreaEmSetores(int idOcorrencia, List<String> codigos) async {
+  Future<bool> ativarSetor(int idOcorrencia, int linha, int coluna) async {
     _carregando = true;
     _erro = null;
     notifyListeners();
 
     final response = await ApiClient.post(
-      '/resgate/ocorrencias/$idOcorrencia/setores',
+      '/resgate/ocorrencias/$idOcorrencia/setores/ativar',
       body: {
-        'idOcorrencia': idOcorrencia,
-        'codigosBlocos': codigos,
+        'linha': linha,
+        'coluna': coluna,
       },
     );
 
@@ -84,7 +88,7 @@ class ResgateProvider extends ChangeNotifier {
       await carregarDetalhesOcorrencia(idOcorrencia);
       return true;
     } else {
-      _erro = response.mensagemErro ?? 'Erro ao dividir setores';
+      _erro = response.mensagemErro ?? 'Erro ao ativar setor';
       notifyListeners();
       return false;
     }
@@ -103,6 +107,10 @@ class ResgateProvider extends ChangeNotifier {
 
     _carregando = false;
     if (response.sucesso) {
+      // O backend pode ter resolvido/criado a equipe do usuário agora (se ele
+      // ainda não tinha uma quando a tela abriu) — sem isso, minhaEquipe
+      // continuaria null e a checagem de posse do setor sempre daria falso.
+      await _carregarMinhaEquipe();
       await carregarDetalhesOcorrencia(idOcorrencia);
       return true;
     } else {

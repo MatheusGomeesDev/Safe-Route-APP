@@ -1,12 +1,14 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/grid_math.dart';
 import '../../models/ocorrencia_model.dart';
 import '../../models/setor_busca_model.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/resgate_provider.dart';
 
 class DetalhesOcorrenciaScreen extends StatefulWidget {
@@ -23,6 +25,8 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
   List<LatLng> _rotaVitima = [];
   bool _carregandoRota = false;
   bool _mapaPronto = false;
+  LatLngBounds? _visibleBounds;
+  double _currentZoom = 16.0;
 
   @override
   void initState() {
@@ -62,39 +66,9 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
     }
   }
 
-  /// Calcula os limites (bounding box) do quadrante [i] dentro de um grid
-  /// de busca com [total] setores, centrado em [center].
-  ///
-  /// O grid é calculado apenas pela posição do setor na lista (nunca pelo
-  /// texto de `codigoBloco`), o que evita que códigos fora do padrão
-  /// A1/A2/B1/B2 (ou substrings coincidentes, ex: "A10" contém "A1")
-  /// façam quadrantes se sobreporem ou saírem do lugar.
-  _SetorBounds _boundsDoSetor(LatLng center, int i, int total) {
-    const delta = 0.007; // ~750m por quadrante para cobrir a área de busca
-    final colunas = math.sqrt(total).ceil().clamp(1, total);
-    final linhas = (total / colunas).ceil();
-    final linha = i ~/ colunas;
-    final coluna = i % colunas;
-
-    // Centraliza o grid inteiro sobre o ponto da vítima.
-    final topo = center.latitude + (linhas * delta) / 2;
-    final esquerda = center.longitude - (colunas * delta) / 2;
-
-    final maxLat = topo - linha * delta;
-    final minLat = maxLat - delta;
-    final minLng = esquerda + coluna * delta;
-    final maxLng = minLng + delta;
-
-    return _SetorBounds(minLat: minLat, maxLat: maxLat, minLng: minLng, maxLng: maxLng);
-  }
-
-  List<Polygon> _gerarPoligonosSetores(LatLng center, List<SetorBuscaModel> setores) {
-    final polygons = <Polygon>[];
-
-    for (int i = 0; i < setores.length; i++) {
-      final s = setores[i];
-      final b = _boundsDoSetor(center, i, setores.length);
-      final minLat = b.minLat, maxLat = b.maxLat, minLng = b.minLng, maxLng = b.maxLng;
+  List<Polygon> _gerarPoligonosSetores(LatLng anchor, List<SetorBuscaModel> setores) {
+    return setores.map((s) {
+      final b = GridMath.celulaParaBounds(anchor, s.linha, s.coluna);
 
       Color fillCor;
       Color borderCor;
@@ -109,134 +83,135 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
         borderCor = Colors.green.shade900;
       }
 
-      polygons.add(
-        Polygon(
-          points: [
-            LatLng(maxLat, minLng),
-            LatLng(maxLat, maxLng),
-            LatLng(minLat, maxLng),
-            LatLng(minLat, minLng),
-          ],
-          color: fillCor,
-          borderColor: borderCor,
-          borderStrokeWidth: 3.0,
-        ),
+      return Polygon(
+        points: [
+          LatLng(b.maxLat, b.minLng),
+          LatLng(b.maxLat, b.maxLng),
+          LatLng(b.minLat, b.maxLng),
+          LatLng(b.minLat, b.minLng),
+        ],
+        color: fillCor,
+        borderColor: borderCor,
+        borderStrokeWidth: 2.0,
       );
-    }
-    return polygons;
+    }).toList();
   }
 
-  List<Marker> _gerarMarcadoresSetores(LatLng center, List<SetorBuscaModel> setores) {
-    final markers = <Marker>[];
-
-    for (int i = 0; i < setores.length; i++) {
-      final s = setores[i];
-      final b = _boundsDoSetor(center, i, setores.length);
-      final cLat = (b.minLat + b.maxLat) / 2;
-      final cLng = (b.minLng + b.maxLng) / 2;
-
-      Color badgeCor = s.isNaoVerificado
+  List<Marker> _gerarMarcadoresSetores(LatLng anchor, List<SetorBuscaModel> setores) {
+    return setores.map((s) {
+      final centro = GridMath.celulaParaBounds(anchor, s.linha, s.coluna).centro;
+      final badgeCor = s.isNaoVerificado
           ? Colors.amber.shade900
           : s.isEmBusca
               ? Colors.deepOrange.shade900
               : Colors.green.shade900;
 
-      markers.add(
-        Marker(
-          point: LatLng(cLat, cLng),
-          width: 90,
-          height: 32,
-          child: GestureDetector(
-            onTap: () {
-              if (_mapaPronto) {
-                _mapController.move(LatLng(cLat, cLng), 16.0);
-              }
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-              decoration: BoxDecoration(
-                color: badgeCor,
-                borderRadius: BorderRadius.circular(8),
-                boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4, offset: Offset(0, 2))],
-                border: Border.all(color: Colors.white, width: 1.5),
-              ),
-              child: Center(
-                child: Text(
-                  s.codigoBloco,
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
-                ),
-              ),
+      return Marker(
+        point: centro,
+        width: 18,
+        height: 18,
+        child: GestureDetector(
+          onTap: () {
+            if (_mapaPronto) {
+              _mapController.move(centro, 17.0);
+            }
+          },
+          child: Container(
+            decoration: BoxDecoration(
+              color: badgeCor,
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 1.5),
+              boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 3, offset: Offset(0, 1))],
             ),
           ),
         ),
       );
+    }).toList();
+  }
+
+  /// Linhas (não preenchidas) do grid de busca cobrindo só a área visível do
+  /// mapa — leve mesmo com o mapa inteiro gradeado, já que desenha O(linhas +
+  /// colunas) segmentos em vez de um polígono por célula. Some abaixo do
+  /// zoom mínimo configurado (grid só é útil em zoom de busca a pé).
+  List<Polyline> _gerarLinhasGrid(LatLng anchor) {
+    if (_visibleBounds == null || _currentZoom < AppConstants.gridZoomMinimo) {
+      return [];
     }
-    return markers;
+
+    final b = _visibleBounds!;
+    final (linhaMin, colunaMin) = GridMath.pontoParaCelula(anchor, b.southWest);
+    final (linhaMax, colunaMax) = GridMath.pontoParaCelula(anchor, b.northEast);
+
+    const maxLinhasPorEixo = 40; // trava de segurança contra viewports muito largos
+    final corLinha = Colors.white.withValues(alpha: 0.5);
+    final linhas = <Polyline>[];
+
+    for (int l = linhaMin; l <= linhaMax + 1 && (l - linhaMin) < maxLinhasPorEixo; l++) {
+      final lat = GridMath.celulaParaBounds(anchor, l, colunaMin).minLat;
+      linhas.add(Polyline(points: [LatLng(lat, b.west), LatLng(lat, b.east)], strokeWidth: 1.0, color: corLinha));
+    }
+    for (int c = colunaMin; c <= colunaMax + 1 && (c - colunaMin) < maxLinhasPorEixo; c++) {
+      final lng = GridMath.celulaParaBounds(anchor, linhaMin, c).minLng;
+      linhas.add(Polyline(points: [LatLng(b.south, lng), LatLng(b.north, lng)], strokeWidth: 1.0, color: corLinha));
+    }
+    return linhas;
   }
 
-  void _focarNoSetor(LatLng center, String codigo, int i, int total) {
+  void _focarNoSetor(SetorBuscaModel setor, LatLng anchor) {
     if (!_mapaPronto) return;
-    final b = _boundsDoSetor(center, i, total);
-    final cLat = (b.minLat + b.maxLat) / 2;
-    final cLng = (b.minLng + b.maxLng) / 2;
-    _mapController.move(LatLng(cLat, cLng), 16.0);
+    final centro = GridMath.celulaParaBounds(anchor, setor.linha, setor.coluna).centro;
+    _mapController.move(centro, 17.0);
   }
 
-  void _modalDividirSetores(BuildContext context) {
-    final blocosCtrl = TextEditingController(text: 'A1, A2, B1, B2');
+  /// Estado do toque no mapa: célula vazia -> ativa (NAOV); NAOV -> assume
+  /// (BUSC, minha equipe); BUSC da minha equipe (ou qualquer uma, se admin)
+  /// -> conclui (VERI); BUSC de outra equipe -> avisa sem chamar a API; VERI
+  /// -> avisa que já terminou.
+  Future<void> _onMapTap(LatLng anchor, LatLng tocado, List<SetorBuscaModel> setores) async {
+    final (linha, coluna) = GridMath.pontoParaCelula(anchor, tocado);
+    final resgate = context.read<ResgateProvider>();
+    final auth = context.read<AuthProvider>();
+    final souAdmin = auth.usuarioLogado?.perfil == AppConstants.perfilAdmin;
 
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Dividir Área em Setores'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Informe os códigos dos quadrantes/setores separados por vírgula:',
-              style: TextStyle(fontSize: 13, color: Colors.grey),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: blocosCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Códigos dos Quadrantes',
-                hintText: 'Ex: A1, A2, B1, B2',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('CANCELAR'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.darkBlue),
-            onPressed: () async {
-              final lista = blocosCtrl.text
-                  .split(',')
-                  .map((s) => s.trim().toUpperCase())
-                  .where((s) => s.isNotEmpty)
-                  .toList();
+    SetorBuscaModel? existente;
+    for (final s in setores) {
+      if (s.linha == linha && s.coluna == coluna) {
+        existente = s;
+        break;
+      }
+    }
 
-              if (lista.isEmpty) return;
-              Navigator.of(ctx).pop();
+    if (existente == null) {
+      await resgate.ativarSetor(widget.idOcorrencia, linha, coluna);
+      return;
+    }
 
-              final resgate = context.read<ResgateProvider>();
-              final ok = await resgate.dividirAreaEmSetores(widget.idOcorrencia, lista);
-              if (!ok && context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(resgate.erro ?? 'Erro ao criar setores')),
-                );
-              }
-            },
-            child: const Text('CRIAR SETORES'),
-          ),
-        ],
-      ),
-    );
+    if (existente.isNaoVerificado) {
+      final minhaEq = resgate.minhaEquipe;
+      await resgate.assumirSetor(existente.idSetor, minhaEq?.idEquipe, widget.idOcorrencia);
+      return;
+    }
+
+    if (existente.isEmBusca) {
+      final minhaEq = resgate.minhaEquipe;
+      // Admin pode concluir qualquer setor (o backend já permite isso); para
+      // as demais equipes, só quem assumiu pode concluir.
+      final souDaEquipe = souAdmin || (minhaEq != null && existente.idEquipe == minhaEq.idEquipe);
+      if (souDaEquipe) {
+        await resgate.atualizarStatusSetor(existente.idSetor, 'VERI', widget.idOcorrencia);
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Setor já sendo buscado pela equipe ${existente.identificacaoEquipe ?? "outra equipe"}.')),
+        );
+      }
+      return;
+    }
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Este setor já foi verificado.')),
+      );
+    }
   }
 
   void _avancarStatusOcorrencia(BuildContext context, String statusAtual) {
@@ -291,6 +266,8 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
   @override
   Widget build(BuildContext context) {
     final resgate = context.watch<ResgateProvider>();
+    final auth = context.watch<AuthProvider>();
+    final souAdmin = auth.usuarioLogado?.perfil == AppConstants.perfilAdmin;
     final oc = resgate.ocorrenciaSelecionada;
 
     if (resgate.carregando && oc == null) {
@@ -405,6 +382,11 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                   ),
               ],
             ),
+            const SizedBox(height: 4),
+            const Text(
+              'Toque em uma célula do grid para ativar, assumir ou concluir um setor de busca.',
+              style: TextStyle(fontSize: 12, color: Colors.grey),
+            ),
             const SizedBox(height: 8),
             Container(
               height: 340,
@@ -420,22 +402,34 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                     mapController: _mapController,
                     options: MapOptions(
                       initialCenter: pontoVitima,
-                      initialZoom: 14.5,
+                      initialZoom: 16.0,
                       minZoom: 4,
-                      maxZoom: 18,
+                      maxZoom: 19,
                       onMapReady: () {
                         if (mounted) {
                           setState(() {
                             _mapaPronto = true;
+                            _visibleBounds = _mapController.camera.visibleBounds;
+                            _currentZoom = _mapController.camera.zoom;
                           });
                         }
                       },
+                      onPositionChanged: (camera, hasGesture) {
+                        if (mounted) {
+                          setState(() {
+                            _visibleBounds = camera.visibleBounds;
+                            _currentZoom = camera.zoom;
+                          });
+                        }
+                      },
+                      onTap: (tapPosition, latlng) => _onMapTap(pontoVitima, latlng, listaSetores),
                     ),
                     children: [
                       TileLayer(
                         urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                         userAgentPackageName: 'com.saferoute.app',
                       ),
+                      PolylineLayer(polylines: _gerarLinhasGrid(pontoVitima)),
                       if (_rotaVitima.isNotEmpty)
                         PolylineLayer(
                           polylines: [
@@ -523,7 +517,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                           backgroundColor: AppTheme.sosRed,
                           onPressed: () {
                             if (_mapaPronto) {
-                              _mapController.move(pontoVitima, 15.0);
+                              _mapController.move(pontoVitima, 16.0);
                             }
                           },
                           child: const Icon(Icons.my_location, color: Colors.white),
@@ -573,42 +567,28 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
             const SizedBox(height: 20),
 
             // Gestão Tática de Setores de Busca
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Setores de Busca', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                TextButton.icon(
-                  icon: const Icon(Icons.grid_view, size: 16),
-                  label: const Text('Dividir Setores'),
-                  onPressed: () => _modalDividirSetores(context),
-                ),
-              ],
-            ),
+            const Text('Setores de Busca', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
             const SizedBox(height: 6),
 
             if (listaSetores.isEmpty)
-              Card(
+              const Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Center(
-                    child: Column(
-                      children: [
-                        const Text('Nenhum setor de busca criado ainda.'),
-                        const SizedBox(height: 8),
-                        ElevatedButton.icon(
-                          icon: const Icon(Icons.add),
-                          label: const Text('CRIAR SETORES (A1, A2...)'),
-                          onPressed: () => _modalDividirSetores(context),
-                        ),
-                      ],
-                    ),
+                  padding: EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      Icon(Icons.touch_app, color: Colors.grey, size: 32),
+                      SizedBox(height: 8),
+                      Text(
+                        'Nenhum setor ativado ainda. Toque em uma célula do grid no mapa acima para ativar o primeiro setor de busca.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    ],
                   ),
                 ),
               )
             else
-              ...listaSetores.asMap().entries.map((entry) {
-                final i = entry.key;
-                final s = entry.value;
+              ...listaSetores.map((s) {
                 Color cor;
                 if (s.isNaoVerificado) {
                   cor = Colors.grey;
@@ -618,6 +598,10 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                   cor = Colors.green;
                 }
 
+                final minhaEq = resgate.minhaEquipe;
+                // Admin pode concluir qualquer setor (o backend já permite isso).
+                final souDaEquipe = souAdmin || (s.idEquipe != null && minhaEq != null && s.idEquipe == minhaEq.idEquipe);
+
                 return Card(
                   margin: const EdgeInsets.only(bottom: 10),
                   child: Padding(
@@ -626,7 +610,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                       children: [
                         CircleAvatar(
                           backgroundColor: cor.withValues(alpha: 0.2),
-                          child: Text(s.codigoBloco, style: TextStyle(fontWeight: FontWeight.bold, color: cor)),
+                          child: Text(s.codigoDisplay, style: TextStyle(fontWeight: FontWeight.bold, color: cor, fontSize: 10)),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -634,7 +618,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Bloco ${s.codigoBloco} - ${s.statusSetorDescricaoOuCodigo}',
+                                'Setor (${s.linha}, ${s.coluna}) - ${s.statusSetorDescricaoOuCodigo}',
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                               ),
                               const SizedBox(height: 2),
@@ -647,8 +631,8 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                         ),
                         IconButton(
                           icon: const Icon(Icons.center_focus_strong, color: AppTheme.darkBlue),
-                          tooltip: 'Focar quadrante no mapa',
-                          onPressed: () => _focarNoSetor(pontoVitima, s.codigoBloco, i, listaSetores.length),
+                          tooltip: 'Focar setor no mapa',
+                          onPressed: () => _focarNoSetor(s, pontoVitima),
                         ),
                         const SizedBox(width: 6),
                         if (s.isNaoVerificado)
@@ -661,13 +645,13 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                                 padding: const EdgeInsets.symmetric(horizontal: 8),
                               ),
                               onPressed: () async {
-                                final minhaEq = resgate.minhaEquipe;
-                                await resgate.assumirSetor(s.idSetor, minhaEq?.idEquipe, oc.idOcorrencia);
+                                final minhaEquipe = resgate.minhaEquipe;
+                                await resgate.assumirSetor(s.idSetor, minhaEquipe?.idEquipe, oc.idOcorrencia);
                               },
                               child: const Text('ASSUMIR', style: TextStyle(fontSize: 12)),
                             ),
                           )
-                        else if (s.isEmBusca)
+                        else if (s.isEmBusca && souDaEquipe)
                           SizedBox(
                             width: 100,
                             height: 36,
@@ -683,6 +667,15 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                               child: const Text('CONCLUIR', style: TextStyle(fontSize: 12)),
                             ),
                           )
+                        else if (s.isEmBusca)
+                          const SizedBox(
+                            width: 90,
+                            child: Text(
+                              'Em busca por outra equipe',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 10, color: Colors.grey),
+                            ),
+                          )
                         else
                           const Icon(Icons.check_circle, color: Colors.green, size: 28),
                       ],
@@ -696,18 +689,3 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
     );
   }
 }
-
-class _SetorBounds {
-  final double minLat;
-  final double maxLat;
-  final double minLng;
-  final double maxLng;
-
-  const _SetorBounds({
-    required this.minLat,
-    required this.maxLat,
-    required this.minLng,
-    required this.maxLng,
-  });
-}
-

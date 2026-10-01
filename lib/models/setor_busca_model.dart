@@ -3,7 +3,8 @@ class SetorBuscaModel {
   final int idOcorrencia;
   final int? idEquipe;
   final String? identificacaoEquipe;
-  final String codigoBloco; // Ex: A1, A2, B1
+  final int linha;
+  final int coluna;
   final String statusSetor; // NAOV, BUSC, VERI
   final String? statusSetorDescricao;
 
@@ -12,7 +13,8 @@ class SetorBuscaModel {
     required this.idOcorrencia,
     this.idEquipe,
     this.identificacaoEquipe,
-    required this.codigoBloco,
+    required this.linha,
+    required this.coluna,
     required this.statusSetor,
     this.statusSetorDescricao,
   });
@@ -23,7 +25,8 @@ class SetorBuscaModel {
       idOcorrencia: json['idOcorrencia'] ?? 0,
       idEquipe: json['idEquipe'],
       identificacaoEquipe: json['identificacaoEquipe'],
-      codigoBloco: json['codigoBloco'] ?? '',
+      linha: json['linha'] ?? 0,
+      coluna: json['coluna'] ?? 0,
       statusSetor: json['statusSetor'] ?? 'NAOV',
       statusSetorDescricao: json['statusSetorDescricao'],
     );
@@ -32,6 +35,10 @@ class SetorBuscaModel {
   bool get isNaoVerificado => statusSetor == 'NAOV';
   bool get isEmBusca => statusSetor == 'BUSC';
   bool get isVerificado => statusSetor == 'VERI';
+
+  /// Rótulo textual do setor pra exibição (lista, badges), já que não existe
+  /// mais um código de bloco livre — a identidade real do setor é (linha, coluna).
+  String get codigoDisplay => '$linha,$coluna';
 
   String get statusSetorDescricaoOuCodigo {
     if (statusSetorDescricao != null && statusSetorDescricao!.isNotEmpty) {
