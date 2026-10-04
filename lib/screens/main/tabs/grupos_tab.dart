@@ -19,9 +19,20 @@ class _GruposTabState extends State<GruposTab> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<GruposProvider>().carregarTudo();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _carregar());
+  }
+
+  Future<void> _carregar() async {
+    final grupos = context.read<GruposProvider>();
+    await grupos.carregarTudo();
+    if (mounted && grupos.erro != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(grupos.erro!),
+          backgroundColor: AppTheme.sosRed,
+        ),
+      );
+    }
   }
 
   bool get _souAutorizadoBusca {
@@ -131,7 +142,7 @@ class _GruposTabState extends State<GruposTab> {
     return SafeArea(
       bottom: false,
       child: RefreshIndicator(
-        onRefresh: () => grupos.carregarTudo(),
+        onRefresh: _carregar,
         child: grupos.carregando && grupos.ocorrencias.isEmpty
             ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryGreen))
             : ListView(
@@ -143,6 +154,7 @@ class _GruposTabState extends State<GruposTab> {
                       const Text('Grupos', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
                       if (_souAutorizadoBusca)
                         ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(minimumSize: const Size(0, 40)),
                           icon: const Icon(Icons.add, size: 18),
                           label: const Text('Criar Grupo'),
                           onPressed: _abrirCriarGrupo,
