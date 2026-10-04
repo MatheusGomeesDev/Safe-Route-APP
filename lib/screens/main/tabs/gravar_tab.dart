@@ -1,0 +1,335 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:provider/provider.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/ponto_visual.dart';
+import '../../../providers/atividade_provider.dart';
+import '../../../providers/ocorrencia_provider.dart';
+import '../../../providers/pontos_provider.dart';
+import '../../trilheiro/novo_ponto_dialog.dart';
+import '../../trilheiro/preparar_atividade_screen.dart';
+
+class GravarTab extends StatefulWidget {
+  const GravarTab({super.key});
+
+  @override
+  State<GravarTab> createState() => _GravarTabState();
+}
+
+class _GravarTabState extends State<GravarTab> {
+  final MapController _mapController = MapController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<AtividadeProvider>().carregarAtividadeAtivaEHistorico();
+      context.read<PontosProvider>().carregarPontos();
+    });
+  }
+
+  void _confirmarSos(BuildContext context, int idAtividade) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: AppTheme.sosRed, size: 28),
+            SizedBox(width: 8),
+            Text('Acionar SOS?'),
+          ],
+        ),
+        content: const Text(
+          'Suas coordenadas GPS atuais serão confirmadas e enviadas para a central de resgate.\n\nSem internet, o alerta fica como pendente e é sincronizado automaticamente assim que a conexão voltar.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('CANCELAR')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.sosRed),
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              final ocorrencia = context.read<OcorrenciaProvider>();
+              await ocorrencia.acionarSos(idAtividade: idAtividade);
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(ocorrencia.mensagemRetorno ?? 'SOS acionado.')),
+                );
+              }
+            },
+            child: const Text('CONFIRMAR SOS'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _finalizarTrilha(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Finalizar Atividade?'),
+        content: const Text('Deseja concluir a gravação do seu percurso? A atividade será finalizada.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('CONTINUAR NA TRILHA')),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              await context.read<AtividadeProvider>().finalizarAtividade();
+            },
+            child: const Text('FINALIZAR'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatarTempo(Duration d) {
+    final h = d.inHours.toString().padLeft(2, '0');
+    final m = (d.inMinutes % 60).toString().padLeft(2, '0');
+    final s = (d.inSeconds % 60).toString().padLeft(2, '0');
+    return '$h:$m:$s';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ativProvider = context.watch<AtividadeProvider>();
+    final ativ = ativProvider.atividadeAtiva;
+
+    if (ativ != null && ativ.estaEmAndamento) {
+      return _buildGravacaoAtiva(context, ativProvider, ativ.idAtividade);
+    }
+    if (ativ != null && ativ.estaPreparada) {
+      return _buildAtividadePreparada(context, ativProvider, ativ.trilhaRegiao);
+    }
+    return _buildSemAtividade(context);
+  }
+
+  Widget _buildSemAtividade(BuildContext context) {
+    return SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.hiking, size: 72, color: AppTheme.primaryGreen),
+              const SizedBox(height: 20),
+              const Text(
+                'Pronto para gravar sua trilha?',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Prepare os dados do percurso para que eles fiquem salvos mesmo sem internet, com os contatos de emergência prontos para acionamento.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: AppTheme.textMuted),
+              ),
+              const SizedBox(height: 28),
+              ElevatedButton.icon(
+                icon: const Icon(Icons.play_circle_outline),
+                label: const Text('PREPARAR TRILHA'),
+                onPressed: () {
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PrepararAtividadeScreen()));
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAtividadePreparada(BuildContext context, AtividadeProvider ativProvider, String trilha) {
+    return SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(color: AppTheme.beige, borderRadius: BorderRadius.circular(12)),
+                child: const Text('ATIVIDADE PREPARADA', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.primaryDark)),
+              ),
+              const SizedBox(height: 14),
+              Text(trilha, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
+              const SizedBox(height: 32),
+              GestureDetector(
+                onTap: () => ativProvider.iniciarAtividade(),
+                child: Container(
+                  width: 96,
+                  height: 96,
+                  decoration: const BoxDecoration(
+                    color: AppTheme.primaryGreen,
+                    shape: BoxShape.circle,
+                    boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 12, offset: Offset(0, 4))],
+                  ),
+                  child: ativProvider.carregando
+                      ? const Padding(
+                          padding: EdgeInsets.all(28),
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3),
+                        )
+                      : const Icon(Icons.play_arrow, color: Colors.white, size: 46),
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text('INICIAR', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryGreen, letterSpacing: 1)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGravacaoAtiva(BuildContext context, AtividadeProvider ativProvider, int idAtividade) {
+    final pontosProv = context.watch<PontosProvider>();
+    final posAtual = ativProvider.posicaoAtual ?? const LatLng(-25.4284, -49.2733);
+
+    return Scaffold(
+      body: Stack(
+        children: [
+          FlutterMap(
+            mapController: _mapController,
+            options: MapOptions(initialCenter: posAtual, initialZoom: 15.0),
+            children: [
+              TileLayer(
+                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                userAgentPackageName: 'com.saferoute.app',
+              ),
+              if (ativProvider.rotaGpsAtual.isNotEmpty)
+                PolylineLayer(
+                  polylines: [
+                    Polyline(points: ativProvider.rotaGpsAtual, strokeWidth: 4.5, color: AppTheme.primaryGreen),
+                  ],
+                ),
+              MarkerLayer(
+                markers: pontosProv.pontos.map((p) {
+                  final visual = PontoVisual.de(p.tipoPonto);
+                  return Marker(
+                    point: LatLng(p.latitude, p.longitude),
+                    width: 30,
+                    height: 30,
+                    child: Container(
+                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 3)]),
+                      child: Icon(visual.icon, color: visual.cor, size: 16),
+                    ),
+                  );
+                }).toList(),
+              ),
+              if (ativProvider.posicaoAtual != null)
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: ativProvider.posicaoAtual!,
+                      width: 36,
+                      height: 36,
+                      child: Container(
+                        decoration: BoxDecoration(color: AppTheme.primaryGreen.withValues(alpha: 0.3), shape: BoxShape.circle),
+                        child: Center(
+                          child: Container(
+                            width: 16,
+                            height: 16,
+                            decoration: BoxDecoration(color: AppTheme.primaryGreen, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2.5)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 16,
+            child: Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 10)]),
+                  child: Row(
+                    children: [
+                      Expanded(child: _statTile(_formatarTempo(ativProvider.tempoDecorrido), 'Tempo')),
+                      Container(width: 1, height: 36, color: AppTheme.sand),
+                      Expanded(child: _statTile('${ativProvider.distanciaPercorridaKm.toStringAsFixed(2)} km', 'Distância')),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(backgroundColor: Colors.white),
+                        icon: const Icon(Icons.flag_outlined),
+                        label: const Text('FINALIZAR'),
+                        onPressed: () => _finalizarTrilha(context),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 2,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(backgroundColor: AppTheme.sosRed),
+                        icon: const Icon(Icons.sos),
+                        label: const Text('SOS'),
+                        onPressed: () => _confirmarSos(context, idAtividade),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          Positioned(
+            right: 16,
+            top: MediaQuery.of(context).padding.top + 16,
+            child: Column(
+              children: [
+                FloatingActionButton.small(
+                  heroTag: 'btnGravarGPS',
+                  backgroundColor: Colors.white,
+                  foregroundColor: AppTheme.primaryGreen,
+                  onPressed: () {
+                    if (ativProvider.posicaoAtual != null) {
+                      _mapController.move(ativProvider.posicaoAtual!, 16.0);
+                    }
+                  },
+                  child: const Icon(Icons.my_location),
+                ),
+                const SizedBox(height: 10),
+                FloatingActionButton.small(
+                  heroTag: 'btnGravarNovoPonto',
+                  backgroundColor: Colors.white,
+                  foregroundColor: AppTheme.warningOrange,
+                  tooltip: 'Adicionar Ponto Colaborativo',
+                  onPressed: () {
+                    if (ativProvider.posicaoAtual != null) {
+                      showDialog(context: context, builder: (_) => NovoPontoDialog(posicao: ativProvider.posicaoAtual!));
+                    }
+                  },
+                  child: const Icon(Icons.add_location),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statTile(String valor, String label) {
+    return Column(
+      children: [
+        Text(valor, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
+        const SizedBox(height: 2),
+        Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
+      ],
+    );
+  }
+}

@@ -25,6 +25,24 @@ class AtividadeProvider extends ChangeNotifier {
   String? get erro => _erro;
   bool get estaEmTrilha => _atividadeAtiva != null && _atividadeAtiva!.estaEmAndamento;
 
+  /// Distância percorrida na trilha atual, somando a polyline do GPS (RF04).
+  double get distanciaPercorridaKm {
+    if (_rotaGpsAtual.length < 2) return 0;
+    const calculadora = Distance();
+    double metros = 0;
+    for (var i = 1; i < _rotaGpsAtual.length; i++) {
+      metros += calculadora(_rotaGpsAtual[i - 1], _rotaGpsAtual[i]);
+    }
+    return metros / 1000;
+  }
+
+  /// Tempo decorrido desde o início efetivo da trilha em andamento.
+  Duration get tempoDecorrido {
+    if (_atividadeAtiva == null || !_atividadeAtiva!.estaEmAndamento) return Duration.zero;
+    final decorrido = DateTime.now().difference(_atividadeAtiva!.horarioInicio);
+    return decorrido.isNegative ? Duration.zero : decorrido;
+  }
+
   Future<void> carregarAtividadeAtivaEHistorico() async {
     _carregando = true;
     notifyListeners();

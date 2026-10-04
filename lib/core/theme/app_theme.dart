@@ -8,7 +8,13 @@ class AppTheme {
   static const Color sosRed = Color(0xFFE63946);
   static const Color warningOrange = Color(0xFFF4A261);
   static const Color darkBlue = Color(0xFF1D3557);
-  static const Color backgroundLight = Color(0xFFF8F9FA);
+  static const Color backgroundLight = Color(0xFFFAF7F0);
+
+  // Família bege — completa a paleta "verde, branco e bege" do sistema.
+  static const Color beige = Color(0xFFF1E9D8);
+  static const Color sand = Color(0xFFE4D5B7);
+  static const Color textDark = Color(0xFF1F2A24);
+  static const Color textMuted = Color(0xFF6B7A72);
 
   static ThemeData get lightTheme {
     return ThemeData(

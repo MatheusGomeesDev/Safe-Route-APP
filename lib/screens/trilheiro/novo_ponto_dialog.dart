@@ -18,6 +18,7 @@ class _NovoPontoDialogState extends State<NovoPontoDialog> {
 
   final List<Map<String, String>> _tipos = [
     {'codigo': 'AGUA', 'nome': 'Fonte de Água'},
+    {'codigo': 'CACH', 'nome': 'Cachoeira'},
     {'codigo': 'ABRG', 'nome': 'Abrigo'},
     {'codigo': 'PERG', 'nome': 'Perigo na Trilha'},
     {'codigo': 'DESM', 'nome': 'Desmoronamento'},

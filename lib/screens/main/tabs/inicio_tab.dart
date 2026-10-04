@@ -1,23 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../core/theme/app_theme.dart';
-import '../../providers/atividade_provider.dart';
-import '../../providers/auth_provider.dart';
-import '../../providers/ocorrencia_provider.dart';
-import '../auth/login_screen.dart';
-import 'contatos_screen.dart';
-import 'mapa_trilha_screen.dart';
-import 'pontos_screen.dart';
-import 'preparar_atividade_screen.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../providers/atividade_provider.dart';
+import '../../../providers/auth_provider.dart';
+import '../../../providers/ocorrencia_provider.dart';
+import '../../trilheiro/contatos_screen.dart';
+import '../../trilheiro/mapa_trilha_screen.dart';
+import '../../trilheiro/preparar_atividade_screen.dart';
 
-class HomeTrilheiroScreen extends StatefulWidget {
-  const HomeTrilheiroScreen({super.key});
+class InicioTab extends StatefulWidget {
+  const InicioTab({super.key});
 
   @override
-  State<HomeTrilheiroScreen> createState() => _HomeTrilheiroScreenState();
+  State<InicioTab> createState() => _InicioTabState();
 }
 
-class _HomeTrilheiroScreenState extends State<HomeTrilheiroScreen> {
+class _InicioTabState extends State<InicioTab> {
   @override
   void initState() {
     super.initState();
@@ -57,13 +55,9 @@ class _HomeTrilheiroScreenState extends State<HomeTrilheiroScreen> {
                 context: context,
                 builder: (_) => AlertDialog(
                   title: Text(
-                    ocorrencia.statusEnvioSos == 'PENDENTE'
-                        ? 'Alerta Gravado Localmente'
-                        : 'SOS Enviado!',
+                    ocorrencia.statusEnvioSos == 'PENDENTE' ? 'Alerta Gravado Localmente' : 'SOS Enviado!',
                     style: TextStyle(
-                      color: ocorrencia.statusEnvioSos == 'PENDENTE'
-                          ? AppTheme.warningOrange
-                          : AppTheme.primaryGreen,
+                      color: ocorrencia.statusEnvioSos == 'PENDENTE' ? AppTheme.warningOrange : AppTheme.primaryGreen,
                     ),
                   ),
                   content: Text(ocorrencia.mensagemRetorno ?? ''),
@@ -89,24 +83,9 @@ class _HomeTrilheiroScreenState extends State<HomeTrilheiroScreen> {
     final ativProvider = context.watch<AtividadeProvider>();
     final ativ = ativProvider.atividadeAtiva;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('SafeRoute'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () async {
-              await auth.logout();
-              if (context.mounted) {
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(builder: (_) => const LoginScreen()),
-                );
-              }
-            },
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
+    return SafeArea(
+      bottom: false,
+      child: RefreshIndicator(
         onRefresh: () => ativProvider.carregarAtividadeAtivaEHistorico(),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -114,21 +93,14 @@ class _HomeTrilheiroScreenState extends State<HomeTrilheiroScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Saudação ao Usuário
               Row(
                 children: [
                   CircleAvatar(
                     radius: 26,
                     backgroundColor: AppTheme.lightGreen,
                     child: Text(
-                      auth.usuarioLogado?.nome.isNotEmpty == true
-                          ? auth.usuarioLogado!.nome[0].toUpperCase()
-                          : 'T',
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryGreen,
-                      ),
+                      auth.usuarioLogado?.nome.isNotEmpty == true ? auth.usuarioLogado!.nome[0].toUpperCase() : 'T',
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppTheme.primaryGreen),
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -138,14 +110,11 @@ class _HomeTrilheiroScreenState extends State<HomeTrilheiroScreen> {
                       children: [
                         Text(
                           'Olá, ${auth.usuarioLogado?.nome ?? "Trilheiro"}',
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textDark),
                         ),
                         const Text(
                           'Pronto para a próxima aventura?',
-                          style: TextStyle(fontSize: 13, color: Colors.grey),
+                          style: TextStyle(fontSize: 13, color: AppTheme.textMuted),
                         ),
                       ],
                     ),
@@ -154,7 +123,6 @@ class _HomeTrilheiroScreenState extends State<HomeTrilheiroScreen> {
               ),
               const SizedBox(height: 24),
 
-              // Card de Status da Atividade
               if (ativ != null) ...[
                 Card(
                   elevation: 4,
@@ -195,19 +163,16 @@ class _HomeTrilheiroScreenState extends State<HomeTrilheiroScreen> {
                         const SizedBox(height: 12),
                         Text(
                           ativ.trilhaRegiao,
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.textDark),
                         ),
                         const SizedBox(height: 6),
                         Row(
                           children: [
-                            const Icon(Icons.people_outline, size: 16, color: Colors.grey),
+                            const Icon(Icons.people_outline, size: 16, color: AppTheme.textMuted),
                             const SizedBox(width: 4),
                             Text('${ativ.quantidadeParticipantes} participantes'),
                             const SizedBox(width: 16),
-                            const Icon(Icons.timer_outlined, size: 16, color: Colors.grey),
+                            const Icon(Icons.timer_outlined, size: 16, color: AppTheme.textMuted),
                             const SizedBox(width: 4),
                             Text('Previsão: ${ativ.previsaoRetorno.hour.toString().padLeft(2, "0")}:${ativ.previsaoRetorno.minute.toString().padLeft(2, "0")}'),
                           ],
@@ -273,9 +238,9 @@ class _HomeTrilheiroScreenState extends State<HomeTrilheiroScreen> {
                         ),
                         const SizedBox(height: 6),
                         const Text(
-                          'Prepare sua trilha antes de sair para garantir que os dados essenciais e contatos fiquem salvos.',
+                          'Prepare sua trilha na aba Gravar antes de sair, para garantir que os dados essenciais e contatos fiquem salvos.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 13, color: Colors.grey),
+                          style: TextStyle(fontSize: 13, color: AppTheme.textMuted),
                         ),
                         const SizedBox(height: 16),
                         ElevatedButton.icon(
@@ -294,54 +259,27 @@ class _HomeTrilheiroScreenState extends State<HomeTrilheiroScreen> {
               ],
 
               const SizedBox(height: 24),
-              const Text(
-                'Acesso Rápido',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
+              const Text('Acesso Rápido', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
               const SizedBox(height: 12),
 
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildMenuCard(
-                      icon: Icons.contact_phone_outlined,
-                      titulo: 'Contatos de Emergência',
-                      subtitulo: 'Até 3 contatos',
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const ContatosScreen()),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildMenuCard(
-                      icon: Icons.pin_drop_outlined,
-                      titulo: 'Pontos Colaborativos',
-                      subtitulo: 'Água, abrigo e perigos',
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const PontosScreen()),
-                        );
-                      },
-                    ),
-                  ),
-                ],
+              _buildMenuCard(
+                icon: Icons.contact_phone_outlined,
+                titulo: 'Contatos de Emergência',
+                subtitulo: 'Até 3 contatos acionados em caso de SOS',
+                onTap: () {
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ContatosScreen()));
+                },
               ),
 
               const SizedBox(height: 24),
-              const Text(
-                'Histórico de Atividades',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
+              const Text('Histórico de Atividades', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
               const SizedBox(height: 12),
 
               if (ativProvider.historico.isEmpty) ...[
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 20),
                   child: Center(
-                    child: Text('Nenhuma atividade finalizada ainda.', style: TextStyle(color: Colors.grey)),
+                    child: Text('Nenhuma atividade finalizada ainda.', style: TextStyle(color: AppTheme.textMuted)),
                   ),
                 ),
               ] else ...[
@@ -378,14 +316,21 @@ class _HomeTrilheiroScreenState extends State<HomeTrilheiroScreen> {
       child: Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
               Icon(icon, color: AppTheme.primaryGreen, size: 28),
-              const SizedBox(height: 10),
-              Text(titulo, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-              const SizedBox(height: 4),
-              Text(subtitulo, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(titulo, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                    const SizedBox(height: 2),
+                    Text(subtitulo, style: const TextStyle(fontSize: 11, color: AppTheme.textMuted)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: AppTheme.textMuted),
             ],
           ),
         ),

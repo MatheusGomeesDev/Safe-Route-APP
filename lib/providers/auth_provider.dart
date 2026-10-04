@@ -12,7 +12,6 @@ class AuthProvider extends ChangeNotifier {
   String? get erro => _erro;
   UsuarioModel? get usuarioLogado => _usuarioLogado;
   bool get estaAutenticado => LocalStorageService.estaLogado;
-  bool get isResgate => LocalStorageService.isEquipeResgate;
 
   Future<void> carregarSessao() async {
     if (LocalStorageService.estaLogado) {
@@ -98,6 +97,16 @@ class AuthProvider extends ChangeNotifier {
       _erro = response.mensagemErro ?? 'Erro ao cadastrar usuário';
       notifyListeners();
       return false;
+    }
+  }
+
+  /// Busca os dados completos do usuário logado (cidade/estado/endereço), que o
+  /// login não retorna — usado pela aba "Você".
+  Future<void> carregarPerfilCompleto() async {
+    final response = await ApiClient.get('/usuarios/me');
+    if (response.sucesso && response.dados != null) {
+      _usuarioLogado = UsuarioModel.fromJson(response.dados);
+      notifyListeners();
     }
   }
 

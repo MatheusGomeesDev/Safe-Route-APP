@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/ponto_visual.dart';
 import '../../providers/atividade_provider.dart';
 import '../../providers/ocorrencia_provider.dart';
 import '../../providers/pontos_provider.dart';
@@ -163,27 +164,9 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
               // Marcadores de Pontos Colaborativos (RF06)
               MarkerLayer(
                 markers: pontosProv.pontos.map((p) {
-                  IconData icon;
-                  Color cor;
-                  switch (p.tipoPonto) {
-                    case 'AGUA':
-                      icon = Icons.water_drop;
-                      cor = Colors.blue;
-                      break;
-                    case 'ABRG':
-                      icon = Icons.night_shelter;
-                      cor = Colors.brown;
-                      break;
-                    case 'PERG':
-                    case 'DESM':
-                    case 'BLOQ':
-                      icon = Icons.warning;
-                      cor = AppTheme.sosRed;
-                      break;
-                    default:
-                      icon = Icons.place;
-                      cor = Colors.orange;
-                  }
+                  final visual = PontoVisual.de(p.tipoPonto);
+                  final icon = visual.icon;
+                  final cor = visual.cor;
 
                   return Marker(
                     point: LatLng(p.latitude, p.longitude),

@@ -5,12 +5,12 @@ import 'core/storage/local_storage_service.dart';
 import 'core/theme/app_theme.dart';
 import 'providers/atividade_provider.dart';
 import 'providers/auth_provider.dart';
+import 'providers/grupos_provider.dart';
 import 'providers/ocorrencia_provider.dart';
 import 'providers/pontos_provider.dart';
 import 'providers/resgate_provider.dart';
 import 'screens/auth/login_screen.dart';
-import 'screens/resgate/painel_resgate_screen.dart';
-import 'screens/trilheiro/home_trilheiro_screen.dart';
+import 'screens/main/main_shell_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,17 +42,11 @@ class SafeRouteApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => OcorrenciaProvider()),
         ChangeNotifierProvider(create: (_) => PontosProvider()),
         ChangeNotifierProvider(create: (_) => ResgateProvider()),
+        ChangeNotifierProvider(create: (_) => GruposProvider()),
       ],
       child: Consumer<AuthProvider>(
         builder: (context, auth, _) {
-          Widget telaInicial;
-          if (!auth.estaAutenticado) {
-            telaInicial = const LoginScreen();
-          } else if (auth.isResgate) {
-            telaInicial = const PainelResgateScreen();
-          } else {
-            telaInicial = const HomeTrilheiroScreen();
-          }
+          final telaInicial = auth.estaAutenticado ? const MainShellScreen() : const LoginScreen();
 
           return MaterialApp(
             title: 'SafeRoute',

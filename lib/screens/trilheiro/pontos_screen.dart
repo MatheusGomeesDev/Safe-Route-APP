@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/ponto_visual.dart';
 import '../../providers/pontos_provider.dart';
 
 class PontosScreen extends StatefulWidget {
@@ -40,27 +41,9 @@ class _PontosScreenState extends State<PontosScreen> {
                       itemCount: pontosProv.pontos.length,
                       itemBuilder: (ctx, i) {
                         final p = pontosProv.pontos[i];
-                        IconData icon;
-                        Color cor;
-                        switch (p.tipoPonto) {
-                          case 'AGUA':
-                            icon = Icons.water_drop;
-                            cor = Colors.blue;
-                            break;
-                          case 'ABRG':
-                            icon = Icons.night_shelter;
-                            cor = Colors.brown;
-                            break;
-                          case 'PERG':
-                          case 'DESM':
-                          case 'BLOQ':
-                            icon = Icons.warning;
-                            cor = AppTheme.sosRed;
-                            break;
-                          default:
-                            icon = Icons.place;
-                            cor = Colors.orange;
-                        }
+                        final visual = PontoVisual.de(p.tipoPonto);
+                        final icon = visual.icon;
+                        final cor = visual.cor;
 
                         return Card(
                           margin: const EdgeInsets.only(bottom: 12),

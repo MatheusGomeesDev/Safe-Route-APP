@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
-import '../trilheiro/home_trilheiro_screen.dart';
-import '../resgate/painel_resgate_screen.dart';
+import '../main/main_shell_screen.dart';
 import 'cadastro_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -36,15 +35,9 @@ class _LoginScreenState extends State<LoginScreen> {
     );
 
     if (sucesso && mounted) {
-      if (authProvider.isResgate) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const PainelResgateScreen()),
-        );
-      } else {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const HomeTrilheiroScreen()),
-        );
-      }
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const MainShellScreen()),
+      );
     } else if (mounted && authProvider.erro != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
