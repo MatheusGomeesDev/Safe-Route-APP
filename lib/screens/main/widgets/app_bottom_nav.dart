@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../l10n/app_localizations.dart';
 
 class AppBottomNavItem {
   final IconData icon;
@@ -16,21 +17,24 @@ class AppBottomNavItem {
 /// Barra de navegação inferior com 5 abas, inspirada no padrão Strava
 /// (ícone central de "Gravar" em destaque), na paleta verde/branco/bege do SafeRoute.
 class AppBottomNav extends StatelessWidget {
-  static const items = [
-    AppBottomNavItem(icon: Icons.home_outlined, activeIcon: Icons.home, label: 'Início'),
-    AppBottomNavItem(icon: Icons.map_outlined, activeIcon: Icons.map, label: 'Mapas'),
-    AppBottomNavItem(icon: Icons.fiber_manual_record_outlined, activeIcon: Icons.fiber_manual_record, label: 'Gravar'),
-    AppBottomNavItem(icon: Icons.groups_outlined, activeIcon: Icons.groups, label: 'Grupos'),
-    AppBottomNavItem(icon: Icons.person_outline, activeIcon: Icons.person, label: 'Você'),
-  ];
-
   final int currentIndex;
   final ValueChanged<int> onTap;
 
   const AppBottomNav({super.key, required this.currentIndex, required this.onTap});
 
+  List<AppBottomNavItem> _buildItems(AppLocalizations l10n) => [
+        AppBottomNavItem(icon: Icons.home_outlined, activeIcon: Icons.home, label: l10n.navInicio),
+        AppBottomNavItem(icon: Icons.map_outlined, activeIcon: Icons.map, label: l10n.navMapas),
+        AppBottomNavItem(icon: Icons.fiber_manual_record_outlined, activeIcon: Icons.fiber_manual_record, label: l10n.navGravar),
+        AppBottomNavItem(icon: Icons.groups_outlined, activeIcon: Icons.groups, label: l10n.navGrupos),
+        AppBottomNavItem(icon: Icons.person_outline, activeIcon: Icons.person, label: l10n.navVoce),
+      ];
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final items = _buildItems(l10n);
+
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
@@ -50,7 +54,7 @@ class AppBottomNav extends StatelessWidget {
                 child: InkWell(
                   onTap: () => onTap(i),
                   child: isGravar
-                      ? _buildItemGravar(isAtivo)
+                      ? _buildItemGravar(isAtivo, l10n.navGravar)
                       : _buildItem(items[i], isAtivo),
                 ),
               );
@@ -83,7 +87,7 @@ class AppBottomNav extends StatelessWidget {
     );
   }
 
-  Widget _buildItemGravar(bool isAtivo) {
+  Widget _buildItemGravar(bool isAtivo, String label) {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -99,7 +103,7 @@ class AppBottomNav extends StatelessWidget {
         ),
         const SizedBox(height: 3),
         Text(
-          'Gravar',
+          label,
           style: TextStyle(
             fontSize: 11,
             color: isAtivo ? AppTheme.primaryGreen : AppTheme.textMuted,

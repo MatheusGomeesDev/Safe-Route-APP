@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'core/services/sync_service.dart';
 import 'core/storage/local_storage_service.dart';
 import 'core/theme/app_theme.dart';
+import 'l10n/app_localizations.dart';
 import 'providers/atividade_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/grupos_provider.dart';
+import 'providers/locale_provider.dart';
 import 'providers/ocorrencia_provider.dart';
 import 'providers/pontos_provider.dart';
 import 'providers/resgate_provider.dart';
@@ -43,15 +46,24 @@ class SafeRouteApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => PontosProvider()),
         ChangeNotifierProvider(create: (_) => ResgateProvider()),
         ChangeNotifierProvider(create: (_) => GruposProvider()),
+        ChangeNotifierProvider(create: (_) => LocaleProvider()),
       ],
-      child: Consumer<AuthProvider>(
-        builder: (context, auth, _) {
+      child: Consumer2<AuthProvider, LocaleProvider>(
+        builder: (context, auth, localeProvider, _) {
           final telaInicial = auth.estaAutenticado ? const MainShellScreen() : const LoginScreen();
 
           return MaterialApp(
             title: 'SafeRoute',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
+            locale: localeProvider.locale,
+            supportedLocales: LocaleProvider.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
             home: telaInicial,
           );
         },

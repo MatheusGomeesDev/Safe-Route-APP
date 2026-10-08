@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/network/api_client.dart';
 import '../core/storage/local_storage_service.dart';
+import '../l10n/app_localizations.dart';
 import '../models/usuario_model.dart';
 
 class AuthProvider extends ChangeNotifier {
@@ -25,7 +26,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> login(String email, String senha) async {
+  Future<bool> login(String email, String senha, AppLocalizations l10n) async {
     _carregando = true;
     _erro = null;
     notifyListeners();
@@ -59,7 +60,7 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } else {
-      _erro = response.mensagemErro ?? 'Erro ao realizar login';
+      _erro = response.mensagemErro ?? l10n.errorLoggingIn;
       notifyListeners();
       return false;
     }
@@ -72,6 +73,7 @@ class AuthProvider extends ChangeNotifier {
     String? cidade,
     String? estado,
     String? endereco,
+    required AppLocalizations l10n,
   }) async {
     _carregando = true;
     _erro = null;
@@ -94,7 +96,7 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } else {
-      _erro = response.mensagemErro ?? 'Erro ao cadastrar usuário';
+      _erro = response.mensagemErro ?? l10n.errorRegisteringUser;
       notifyListeners();
       return false;
     }

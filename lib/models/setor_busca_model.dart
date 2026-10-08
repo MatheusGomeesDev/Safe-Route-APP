@@ -1,3 +1,5 @@
+import '../l10n/app_localizations.dart';
+
 class SetorBuscaModel {
   final int idSetor;
   final int idOcorrencia;
@@ -53,6 +55,21 @@ class SetorBuscaModel {
         return 'Verificado';
       default:
         return statusSetor;
+    }
+  }
+
+  /// Versão localizada; cai no texto vindo da API (sempre em PT) só quando o
+  /// backend manda algo que não corresponde a nenhum dos 3 códigos conhecidos.
+  String statusSetorDescricaoLocalizada(AppLocalizations l10n) {
+    switch (statusSetor) {
+      case 'NAOV':
+        return l10n.statusSetorNaov;
+      case 'BUSC':
+        return l10n.statusOcorrenciaBusc;
+      case 'VERI':
+        return l10n.statusSetorVeri;
+      default:
+        return statusSetorDescricaoOuCodigo;
     }
   }
 }

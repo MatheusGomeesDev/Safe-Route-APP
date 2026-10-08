@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../core/services/gps_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/ponto_visual.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../models/ponto_colaborativo_model.dart';
 import '../../../providers/pontos_provider.dart';
 import '../../trilheiro/novo_ponto_dialog.dart';
@@ -12,18 +13,18 @@ import '../../trilheiro/pontos_screen.dart';
 
 class _FiltroPonto {
   final String codigo;
-  final String label;
+  final String Function(AppLocalizations) label;
   const _FiltroPonto(this.codigo, this.label);
 }
 
-const _filtros = [
-  _FiltroPonto('AGUA', 'Água'),
-  _FiltroPonto('CACH', 'Cachoeira'),
-  _FiltroPonto('ABRG', 'Abrigo'),
-  _FiltroPonto('PERG', 'Perigo'),
-  _FiltroPonto('DESM', 'Deslizamento'),
-  _FiltroPonto('BLOQ', 'Bloqueio'),
-  _FiltroPonto('ALTC', 'Alt. de Caminho'),
+final _filtros = [
+  _FiltroPonto('AGUA', (l10n) => l10n.pointTypeAguaShort),
+  _FiltroPonto('CACH', (l10n) => l10n.pointTypeCachShort),
+  _FiltroPonto('ABRG', (l10n) => l10n.pointTypeAbrgShort),
+  _FiltroPonto('PERG', (l10n) => l10n.pointTypePergShort),
+  _FiltroPonto('DESM', (l10n) => l10n.pointTypeDesmShort),
+  _FiltroPonto('BLOQ', (l10n) => l10n.pointTypeBloqShort),
+  _FiltroPonto('ALTC', (l10n) => l10n.pointTypeAltcShort),
 ];
 
 class MapasTab extends StatefulWidget {
@@ -52,6 +53,7 @@ class _MapasTabState extends State<MapasTab> {
   }
 
   void _mostrarDetalhesPonto(PontoColaborativoModel p) {
+    final l10n = AppLocalizations.of(context)!;
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
@@ -80,7 +82,7 @@ class _MapasTabState extends State<MapasTab> {
                 Text(p.descricao!, style: const TextStyle(fontSize: 14, color: AppTheme.textDark)),
               ],
               const SizedBox(height: 10),
-              Text('Registrado por: ${p.nomeUsuario ?? "Anônimo"}', style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
+              Text(l10n.registeredByLabel(p.nomeUsuario ?? l10n.anonymousFallback), style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
             ],
           ),
         );
@@ -94,6 +96,7 @@ class _MapasTabState extends State<MapasTab> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final pontosProv = context.watch<PontosProvider>();
     final pontosVisiveis = pontosProv.pontos.where((p) => _tiposAtivos.contains(p.tipoPonto)).toList();
 
@@ -151,12 +154,12 @@ class _MapasTabState extends State<MapasTab> {
                         borderRadius: BorderRadius.circular(14),
                         boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 8)],
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(Icons.explore_outlined, color: AppTheme.primaryGreen, size: 20),
-                          SizedBox(width: 10),
+                          const Icon(Icons.explore_outlined, color: AppTheme.primaryGreen, size: 20),
+                          const SizedBox(width: 10),
                           Expanded(
-                            child: Text('Pontos de interesse na trilha', style: TextStyle(color: AppTheme.textMuted, fontSize: 14)),
+                            child: Text(l10n.mapTrailPointsLabel, style: const TextStyle(color: AppTheme.textMuted, fontSize: 14)),
                           ),
                         ],
                       ),
@@ -169,7 +172,7 @@ class _MapasTabState extends State<MapasTab> {
                     elevation: 3,
                     child: IconButton(
                       icon: const Icon(Icons.list, color: AppTheme.primaryGreen),
-                      tooltip: 'Ver em lista',
+                      tooltip: l10n.viewListTooltip,
                       onPressed: () {
                         Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PontosScreen()));
                       },
@@ -196,7 +199,7 @@ class _MapasTabState extends State<MapasTab> {
                   return Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: FilterChip(
-                      label: Text(f.label),
+                      label: Text(f.label(l10n)),
                       avatar: Icon(visual.icon, size: 16, color: ativo ? Colors.white : visual.cor),
                       selected: ativo,
                       showCheckmark: false,

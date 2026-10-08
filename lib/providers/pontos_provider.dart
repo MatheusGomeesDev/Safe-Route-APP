@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/network/api_client.dart';
+import '../l10n/app_localizations.dart';
 import '../models/ponto_colaborativo_model.dart';
 
 class PontosProvider extends ChangeNotifier {
@@ -33,6 +34,7 @@ class PontosProvider extends ChangeNotifier {
     required String descricao,
     required double latitude,
     required double longitude,
+    required AppLocalizations l10n,
   }) async {
     _carregando = true;
     _erro = null;
@@ -55,7 +57,7 @@ class PontosProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } else {
-      _erro = response.mensagemErro ?? 'Erro ao cadastrar ponto';
+      _erro = response.mensagemErro ?? l10n.errorRegisteringPoint;
       notifyListeners();
       return false;
     }

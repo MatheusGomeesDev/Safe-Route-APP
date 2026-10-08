@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import 'tabs/gravar_tab.dart';
 import 'tabs/grupos_tab.dart';
 import 'tabs/inicio_tab.dart';
@@ -28,10 +29,11 @@ class _MainShellScreenState extends State<MainShellScreen> {
     VoceTab(),
   ];
 
-  static const _titulos = ['SafeRoute', 'Mapas', 'Gravar', 'Grupos', 'Você'];
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final titulos = [l10n.appTitle, l10n.navMapas, l10n.navGravar, l10n.navGrupos, l10n.navVoce];
+
     // Mapas/Gravar desenham seu próprio topo (busca flutuante / mapa em tela cheia).
     final mostrarTopoProprio = _indiceAtual == 1 || _indiceAtual == 2;
 
@@ -39,7 +41,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
       appBar: mostrarTopoProprio
           ? null
           : AppBar(
-              title: Text(_titulos[_indiceAtual]),
+              title: Text(titulos[_indiceAtual]),
               backgroundColor: AppTheme.backgroundLight,
               foregroundColor: AppTheme.textDark,
               elevation: 0,

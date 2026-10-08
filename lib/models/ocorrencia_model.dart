@@ -1,3 +1,4 @@
+import '../l10n/app_localizations.dart';
 import 'atividade_model.dart';
 import 'contato_emergencia_model.dart';
 import 'localizacao_gps_model.dart';
@@ -91,4 +92,22 @@ class OcorrenciaModel {
         return codigo;
     }
   }
+
+  static String descricaoStatusLocalizada(AppLocalizations l10n, String codigo) {
+    switch (codigo) {
+      case 'ABER':
+        return l10n.statusOcorrenciaAber;
+      case 'BUSC':
+        return l10n.statusOcorrenciaBusc;
+      case 'LOCA':
+        return l10n.statusOcorrenciaLoca;
+      case 'ENCE':
+        return l10n.statusOcorrenciaEnce;
+      default:
+        return codigo;
+    }
+  }
+
+  String statusOcorrenciaDescricaoLocalizada(AppLocalizations l10n) =>
+      descricaoStatusLocalizada(l10n, statusOcorrencia);
 }

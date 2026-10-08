@@ -1,3 +1,5 @@
+import '../l10n/app_localizations.dart';
+
 class AtividadeModel {
   final int idAtividade;
   final int? idUsuario;
@@ -67,6 +69,19 @@ class AtividadeModel {
         return 'Iniciada';
       case 'FINA':
         return 'Finalizada';
+      default:
+        return statusAtividade;
+    }
+  }
+
+  String statusAtividadeDescricaoLocalizada(AppLocalizations l10n) {
+    switch (statusAtividade) {
+      case 'PREP':
+        return l10n.statusAtividadePrep;
+      case 'INCD':
+        return l10n.statusAtividadeIncd;
+      case 'FINA':
+        return l10n.statusAtividadeFina;
       default:
         return statusAtividade;
     }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/database/app_database.dart';
 import '../core/network/api_client.dart';
 import '../core/services/gps_service.dart';
+import '../l10n/app_localizations.dart';
 import '../models/ocorrencia_model.dart';
 
 class OcorrenciaProvider extends ChangeNotifier {
@@ -18,6 +19,7 @@ class OcorrenciaProvider extends ChangeNotifier {
   Future<bool> acionarSos({
     required int idAtividade,
     String? observacoes,
+    required AppLocalizations l10n,
   }) async {
     _enviandoSos = true;
     _statusEnvioSos = null;
@@ -28,7 +30,7 @@ class OcorrenciaProvider extends ChangeNotifier {
     final pos = await GpsService.obterPosicaoAtual();
     if (pos == null) {
       _enviandoSos = false;
-      _mensagemRetorno = 'Não foi possível obter as coordenadas GPS para confirmar o SOS';
+      _mensagemRetorno = l10n.gpsUnavailableError;
       notifyListeners();
       return false;
     }
@@ -53,7 +55,7 @@ class OcorrenciaProvider extends ChangeNotifier {
     if (response.sucesso && response.dados != null) {
       _ocorrenciaAtiva = OcorrenciaModel.fromJson(response.dados);
       _statusEnvioSos = 'ENVIADO';
-      _mensagemRetorno = 'Alerta de emergência transmitido com sucesso às equipes!';
+      _mensagemRetorno = l10n.sosSentToTeamsSuccess;
       notifyListeners();
       return true;
     } else {
@@ -67,7 +69,7 @@ class OcorrenciaProvider extends ChangeNotifier {
       );
 
       _statusEnvioSos = 'PENDENTE';
-      _mensagemRetorno = 'Sem conexão com a internet. O alerta foi gravado localmente como PENDENTE e será enviado automaticamente assim que o sinal retornar.';
+      _mensagemRetorno = l10n.noInternetSosQueued;
       notifyListeners();
       return true;
     }

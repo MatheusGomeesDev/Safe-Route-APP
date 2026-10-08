@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/contato_emergencia_model.dart';
 
 class ContatosScreen extends StatefulWidget {
@@ -35,10 +36,11 @@ class _ContatosScreenState extends State<ContatosScreen> {
   }
 
   void _abrirModalNovoContato() {
+    final l10n = AppLocalizations.of(context)!;
     if (_contatos.length >= 3) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Limite máximo de 3 contatos de emergência atingido'),
+        SnackBar(
+          content: Text(l10n.contactsLimitReached),
           backgroundColor: AppTheme.sosRed,
         ),
       );
@@ -51,26 +53,26 @@ class _ContatosScreenState extends State<ContatosScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Novo Contato de Emergência'),
+        title: Text(l10n.newEmergencyContactTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: nomeCtrl,
-              decoration: const InputDecoration(labelText: 'Nome do Contato *'),
+              decoration: InputDecoration(labelText: l10n.contactNameLabel),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: telCtrl,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'Telefone com DDD *'),
+              decoration: InputDecoration(labelText: l10n.phoneWithAreaCodeLabel),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('CANCELAR'),
+            child: Text(l10n.cancelButton),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -90,13 +92,13 @@ class _ContatosScreenState extends State<ContatosScreen> {
               } else if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(response.mensagemErro ?? 'Erro ao salvar contato'),
+                    content: Text(response.mensagemErro ?? l10n.errorSavingContact),
                     backgroundColor: AppTheme.sosRed,
                   ),
                 );
               }
             },
-            child: const Text('SALVAR'),
+            child: Text(l10n.saveButton),
           ),
         ],
       ),
@@ -112,15 +114,16 @@ class _ContatosScreenState extends State<ContatosScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Contatos de Emergência'),
+        title: Text(l10n.emergencyContactsTitle),
       ),
       floatingActionButton: _contatos.length < 3
           ? FloatingActionButton.extended(
               backgroundColor: AppTheme.primaryGreen,
               icon: const Icon(Icons.person_add, color: Colors.white),
-              label: const Text('Adicionar Contato', style: TextStyle(color: Colors.white)),
+              label: Text(l10n.addContactButton, style: const TextStyle(color: Colors.white)),
               onPressed: _abrirModalNovoContato,
             )
           : null,
@@ -143,7 +146,7 @@ class _ContatosScreenState extends State<ContatosScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Cadastre até 3 pessoas de confiança para serem acionadas em caso de resgate (${_contatos.length}/3 cadastrados).',
+                            l10n.trustedPeopleHint(_contatos.length),
                             style: const TextStyle(fontSize: 13, color: AppTheme.primaryDark),
                           ),
                         ),
@@ -152,11 +155,11 @@ class _ContatosScreenState extends State<ContatosScreen> {
                   ),
                   const SizedBox(height: 20),
                   if (_contatos.isEmpty)
-                    const Expanded(
+                    Expanded(
                       child: Center(
                         child: Text(
-                          'Nenhum contato de emergência cadastrado ainda.',
-                          style: TextStyle(color: Colors.grey),
+                          l10n.noContactsYet,
+                          style: const TextStyle(color: Colors.grey),
                         ),
                       ),
                     )

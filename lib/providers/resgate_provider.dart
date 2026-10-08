@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/network/api_client.dart';
+import '../l10n/app_localizations.dart';
 import '../models/equipe_resgate_model.dart';
 import '../models/ocorrencia_model.dart';
 
@@ -70,7 +71,7 @@ class ResgateProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> ativarSetor(int idOcorrencia, int linha, int coluna) async {
+  Future<bool> ativarSetor(int idOcorrencia, int linha, int coluna, AppLocalizations l10n) async {
     _carregando = true;
     _erro = null;
     notifyListeners();
@@ -88,13 +89,13 @@ class ResgateProvider extends ChangeNotifier {
       await carregarDetalhesOcorrencia(idOcorrencia);
       return true;
     } else {
-      _erro = response.mensagemErro ?? 'Erro ao ativar setor';
+      _erro = response.mensagemErro ?? l10n.errorActivatingSector;
       notifyListeners();
       return false;
     }
   }
 
-  Future<bool> assumirSetor(int idSetor, int? idEquipe, int idOcorrencia) async {
+  Future<bool> assumirSetor(int idSetor, int? idEquipe, int idOcorrencia, AppLocalizations l10n) async {
     _carregando = true;
     _erro = null;
     notifyListeners();
@@ -114,13 +115,13 @@ class ResgateProvider extends ChangeNotifier {
       await carregarDetalhesOcorrencia(idOcorrencia);
       return true;
     } else {
-      _erro = response.mensagemErro ?? 'Erro ao assumir setor';
+      _erro = response.mensagemErro ?? l10n.errorTakingOverSector;
       notifyListeners();
       return false;
     }
   }
 
-  Future<bool> atualizarStatusSetor(int idSetor, String novoStatus, int idOcorrencia) async {
+  Future<bool> atualizarStatusSetor(int idSetor, String novoStatus, int idOcorrencia, AppLocalizations l10n) async {
     _carregando = true;
     _erro = null;
     notifyListeners();
@@ -134,13 +135,13 @@ class ResgateProvider extends ChangeNotifier {
       await carregarDetalhesOcorrencia(idOcorrencia);
       return true;
     } else {
-      _erro = response.mensagemErro ?? 'Erro ao atualizar setor';
+      _erro = response.mensagemErro ?? l10n.errorUpdatingSector;
       notifyListeners();
       return false;
     }
   }
 
-  Future<bool> atualizarStatusOcorrencia(int idOcorrencia, String novoStatus, {String? observacoes}) async {
+  Future<bool> atualizarStatusOcorrencia(int idOcorrencia, String novoStatus, {String? observacoes, required AppLocalizations l10n}) async {
     _carregando = true;
     _erro = null;
     notifyListeners();
@@ -159,7 +160,7 @@ class ResgateProvider extends ChangeNotifier {
       await carregarOcorrenciasAtivas();
       return true;
     } else {
-      _erro = response.mensagemErro ?? 'Erro ao atualizar ocorrência';
+      _erro = response.mensagemErro ?? l10n.errorUpdatingOccurrence;
       notifyListeners();
       return false;
     }

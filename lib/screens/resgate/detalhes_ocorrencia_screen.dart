@@ -6,6 +6,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/grid_math.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/ocorrencia_model.dart';
 import '../../models/setor_busca_model.dart';
 import '../../providers/auth_provider.dart';
@@ -168,6 +169,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
   /// -> conclui (VERI); BUSC de outra equipe -> avisa sem chamar a API; VERI
   /// -> avisa que já terminou.
   Future<void> _onMapTap(LatLng anchor, LatLng tocado, List<SetorBuscaModel> setores) async {
+    final l10n = AppLocalizations.of(context)!;
     final (linha, coluna) = GridMath.pontoParaCelula(anchor, tocado);
     final resgate = context.read<ResgateProvider>();
     final auth = context.read<AuthProvider>();
@@ -182,13 +184,13 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
     }
 
     if (existente == null) {
-      await resgate.ativarSetor(widget.idOcorrencia, linha, coluna);
+      await resgate.ativarSetor(widget.idOcorrencia, linha, coluna, l10n);
       return;
     }
 
     if (existente.isNaoVerificado) {
       final minhaEq = resgate.minhaEquipe;
-      await resgate.assumirSetor(existente.idSetor, minhaEq?.idEquipe, widget.idOcorrencia);
+      await resgate.assumirSetor(existente.idSetor, minhaEq?.idEquipe, widget.idOcorrencia, l10n);
       return;
     }
 
@@ -198,10 +200,10 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
       // as demais equipes, só quem assumiu pode concluir.
       final souDaEquipe = souAdmin || (minhaEq != null && existente.idEquipe == minhaEq.idEquipe);
       if (souDaEquipe) {
-        await resgate.atualizarStatusSetor(existente.idSetor, 'VERI', widget.idOcorrencia);
+        await resgate.atualizarStatusSetor(existente.idSetor, 'VERI', widget.idOcorrencia, l10n);
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Setor já sendo buscado pela equipe ${existente.identificacaoEquipe ?? "outra equipe"}.')),
+          SnackBar(content: Text(l10n.sectorAlreadySearchedByTeam(existente.identificacaoEquipe ?? l10n.otherTeamFallback))),
         );
       }
       return;
@@ -209,26 +211,27 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Este setor já foi verificado.')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.sectorAlreadyVerified)),
       );
     }
   }
 
   void _avancarStatusOcorrencia(BuildContext context, String statusAtual) {
+    final l10n = AppLocalizations.of(context)!;
     String proximoStatus;
     String titulo;
     switch (statusAtual) {
       case 'ABER':
         proximoStatus = 'BUSC';
-        titulo = 'Iniciar Busca Tática?';
+        titulo = l10n.startTacticalSearchTitle;
         break;
       case 'BUSC':
         proximoStatus = 'LOCA';
-        titulo = 'Marcar Vítima como Localizada?';
+        titulo = l10n.markVictimLocatedTitle;
         break;
       case 'LOCA':
         proximoStatus = 'ENCE';
-        titulo = 'Encerrar Ocorrência?';
+        titulo = l10n.closeOccurrenceTitle;
         break;
       default:
         return;
@@ -239,13 +242,15 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
       builder: (ctx) => AlertDialog(
         title: Text(titulo),
         content: Text(
-          'Deseja avançar a ocorrência de ${OcorrenciaModel.descricaoStatus(statusAtual)} '
-          'para ${OcorrenciaModel.descricaoStatus(proximoStatus)}?',
+          l10n.advanceOccurrenceBody(
+            OcorrenciaModel.descricaoStatusLocalizada(l10n, statusAtual),
+            OcorrenciaModel.descricaoStatusLocalizada(l10n, proximoStatus),
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('CANCELAR'),
+            child: Text(l10n.cancelButton),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -254,9 +259,9 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
             onPressed: () async {
               Navigator.of(ctx).pop();
               final resgate = context.read<ResgateProvider>();
-              await resgate.atualizarStatusOcorrencia(widget.idOcorrencia, proximoStatus);
+              await resgate.atualizarStatusOcorrencia(widget.idOcorrencia, proximoStatus, l10n: l10n);
             },
-            child: const Text('CONFIRMAR'),
+            child: Text(l10n.confirmButton),
           ),
         ],
       ),
@@ -265,6 +270,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final resgate = context.watch<ResgateProvider>();
     final auth = context.watch<AuthProvider>();
     final souAdmin = auth.usuarioLogado?.perfil == AppConstants.perfilAdmin;
@@ -273,7 +279,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
     if (resgate.carregando && oc == null) {
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Detalhes da Ocorrência'),
+          title: Text(l10n.occurrenceDetailsTitle),
           backgroundColor: AppTheme.darkBlue,
         ),
         body: const Center(child: CircularProgressIndicator(color: AppTheme.darkBlue)),
@@ -283,7 +289,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
     if (oc == null) {
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Detalhes da Ocorrência'),
+          title: Text(l10n.occurrenceDetailsTitle),
           backgroundColor: AppTheme.darkBlue,
         ),
         body: Center(
@@ -295,14 +301,14 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                 const Icon(Icons.error_outline, size: 60, color: Colors.red),
                 const SizedBox(height: 16),
                 Text(
-                  resgate.erro ?? 'Não foi possível carregar os dados da ocorrência #${widget.idOcorrencia}',
+                  resgate.erro ?? l10n.loadErrorFallback(widget.idOcorrencia),
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 16),
                 ElevatedButton.icon(
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Tentar Novamente'),
+                  label: Text(l10n.retryButton),
                   onPressed: () {
                     resgate.carregarDetalhesOcorrencia(widget.idOcorrencia);
                   },
@@ -324,7 +330,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Ocorrência #${oc.idOcorrencia} - ${oc.statusOcorrenciaDescricao}'),
+        title: Text('${l10n.occurrenceNumber(oc.idOcorrencia)} - ${oc.statusOcorrenciaDescricaoLocalizada(l10n)}'),
         backgroundColor: AppTheme.darkBlue,
       ),
       body: SingleChildScrollView(
@@ -344,7 +350,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'STATUS: ${oc.statusOcorrenciaDescricao}',
+                          l10n.statusLabel(oc.statusOcorrenciaDescricaoLocalizada(l10n)),
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppTheme.darkBlue),
                         ),
                         if (!oc.estaEncerrada)
@@ -354,14 +360,14 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                               minimumSize: const Size(120, 36),
                             ),
                             icon: const Icon(Icons.arrow_forward, size: 16),
-                            label: const Text('AVANÇAR STATUS', style: TextStyle(fontSize: 12)),
+                            label: Text(l10n.advanceStatusButton, style: const TextStyle(fontSize: 12)),
                             onPressed: () => _avancarStatusOcorrencia(context, oc.statusOcorrencia),
                           ),
                       ],
                     ),
                     if (obs != null && obs.trim().isNotEmpty) ...[
                       const SizedBox(height: 8),
-                      Text('Obs: $obs', style: const TextStyle(fontStyle: FontStyle.italic)),
+                      Text(l10n.obsLabel(obs), style: const TextStyle(fontStyle: FontStyle.italic)),
                     ],
                   ],
                 ),
@@ -373,7 +379,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Mapa Tático & Localização da Vítima', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                Text(l10n.tacticalMapTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                 if (_carregandoRota)
                   const SizedBox(
                     width: 14,
@@ -383,9 +389,9 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
               ],
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Toque em uma célula do grid para ativar, assumir ou concluir um setor de busca.',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
+            Text(
+              l10n.tapGridHint,
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
             ),
             const SizedBox(height: 8),
             Container(
@@ -531,7 +537,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
             const SizedBox(height: 20),
 
             // Dados da Vítima (endereço liberado durante resgate ativo)
-            const Text('Dados da Vítima (Protegidos)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+            Text(l10n.protectedVictimDataTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
             const SizedBox(height: 8),
             Card(
               child: Padding(
@@ -539,16 +545,16 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Nome: ${oc.nomeVitima ?? "Não informado"}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    Text(l10n.nameLabel(oc.nomeVitima ?? l10n.notInformed), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                     const SizedBox(height: 4),
-                    Text('E-mail: ${oc.emailVitima ?? "Não informado"}'),
+                    Text(l10n.emailLabel2(oc.emailVitima ?? l10n.notInformed)),
                     const SizedBox(height: 4),
-                    Text('Endereço: ${oc.enderecoVitima ?? "Não informado"}'),
+                    Text(l10n.addressLabel2(oc.enderecoVitima ?? l10n.notInformed)),
                     const Divider(height: 20),
-                    const Text('Contatos de Emergência Cadastrados:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                    Text(l10n.registeredEmergencyContactsTitle, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                     const SizedBox(height: 6),
                     if (oc.contatosEmergencia == null || oc.contatosEmergencia!.isEmpty)
-                      const Text('Nenhum contato cadastrado pela vítima.', style: TextStyle(color: Colors.grey))
+                      Text(l10n.noContactRegisteredByVictim, style: const TextStyle(color: Colors.grey))
                     else
                       ...oc.contatosEmergencia!.map((c) => Padding(
                             padding: const EdgeInsets.symmetric(vertical: 3),
@@ -567,21 +573,21 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
             const SizedBox(height: 20),
 
             // Gestão Tática de Setores de Busca
-            const Text('Setores de Busca', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+            Text(l10n.searchSectorsTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
             const SizedBox(height: 6),
 
             if (listaSetores.isEmpty)
-              const Card(
+              Card(
                 child: Padding(
-                  padding: EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(16),
                   child: Column(
                     children: [
-                      Icon(Icons.touch_app, color: Colors.grey, size: 32),
-                      SizedBox(height: 8),
+                      const Icon(Icons.touch_app, color: Colors.grey, size: 32),
+                      const SizedBox(height: 8),
                       Text(
-                        'Nenhum setor ativado ainda. Toque em uma célula do grid no mapa acima para ativar o primeiro setor de busca.',
+                        l10n.noSectorActivatedHint,
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey),
+                        style: const TextStyle(color: Colors.grey),
                       ),
                     ],
                   ),
@@ -618,12 +624,12 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Setor (${s.linha}, ${s.coluna}) - ${s.statusSetorDescricaoOuCodigo}',
+                                l10n.sectorLabel(s.linha, s.coluna, s.statusSetorDescricaoLocalizada(l10n)),
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                s.identificacaoEquipe != null ? 'Equipe: ${s.identificacaoEquipe}' : 'Aguardando equipe',
+                                s.identificacaoEquipe != null ? l10n.teamLabel(s.identificacaoEquipe!) : l10n.waitingTeamLabel,
                                 style: const TextStyle(fontSize: 12, color: Colors.grey),
                               ),
                             ],
@@ -631,7 +637,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                         ),
                         IconButton(
                           icon: const Icon(Icons.center_focus_strong, color: AppTheme.darkBlue),
-                          tooltip: 'Focar setor no mapa',
+                          tooltip: l10n.focusSectorTooltip,
                           onPressed: () => _focarNoSetor(s, pontoVitima),
                         ),
                         const SizedBox(width: 6),
@@ -646,9 +652,9 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                               ),
                               onPressed: () async {
                                 final minhaEquipe = resgate.minhaEquipe;
-                                await resgate.assumirSetor(s.idSetor, minhaEquipe?.idEquipe, oc.idOcorrencia);
+                                await resgate.assumirSetor(s.idSetor, minhaEquipe?.idEquipe, oc.idOcorrencia, l10n);
                               },
-                              child: const Text('ASSUMIR', style: TextStyle(fontSize: 12)),
+                              child: Text(l10n.assumeButton, style: const TextStyle(fontSize: 12)),
                             ),
                           )
                         else if (s.isEmBusca && souDaEquipe)
@@ -662,18 +668,18 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                                 padding: const EdgeInsets.symmetric(horizontal: 8),
                               ),
                               onPressed: () async {
-                                await resgate.atualizarStatusSetor(s.idSetor, 'VERI', oc.idOcorrencia);
+                                await resgate.atualizarStatusSetor(s.idSetor, 'VERI', oc.idOcorrencia, l10n);
                               },
-                              child: const Text('CONCLUIR', style: TextStyle(fontSize: 12)),
+                              child: Text(l10n.completeButton, style: const TextStyle(fontSize: 12)),
                             ),
                           )
                         else if (s.isEmBusca)
-                          const SizedBox(
+                          SizedBox(
                             width: 90,
                             child: Text(
-                              'Em busca por outra equipe',
+                              l10n.searchedByOtherTeam,
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 10, color: Colors.grey),
+                              style: const TextStyle(fontSize: 10, color: Colors.grey),
                             ),
                           )
                         else

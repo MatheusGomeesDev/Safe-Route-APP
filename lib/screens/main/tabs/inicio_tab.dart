@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/atividade_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/ocorrencia_provider.dart';
@@ -25,37 +26,36 @@ class _InicioTabState extends State<InicioTab> {
   }
 
   void _confirmarSos(BuildContext context, int idAtividade) {
+    final l10n = AppLocalizations.of(context)!;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: AppTheme.sosRed, size: 28),
-            SizedBox(width: 8),
-            Text('Acionar SOS?'),
+            const Icon(Icons.warning_amber_rounded, color: AppTheme.sosRed, size: 28),
+            const SizedBox(width: 8),
+            Text(l10n.sosConfirmTitle),
           ],
         ),
-        content: const Text(
-          'Suas coordenadas GPS atuais serão capturadas e enviadas imediatamente para a central de busca e salvamento.\n\nSe você estiver sem internet, o alerta será gravado como pendente e enviado na primeira reconexão.',
-        ),
+        content: Text(l10n.sosConfirmBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('CANCELAR'),
+            child: Text(l10n.cancelButton),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppTheme.sosRed),
             onPressed: () async {
               Navigator.of(ctx).pop();
               final ocorrencia = context.read<OcorrenciaProvider>();
-              await ocorrencia.acionarSos(idAtividade: idAtividade);
+              await ocorrencia.acionarSos(idAtividade: idAtividade, l10n: l10n);
 
               if (!mounted) return;
               showDialog(
                 context: context,
                 builder: (_) => AlertDialog(
                   title: Text(
-                    ocorrencia.statusEnvioSos == 'PENDENTE' ? 'Alerta Gravado Localmente' : 'SOS Enviado!',
+                    ocorrencia.statusEnvioSos == 'PENDENTE' ? l10n.alertSavedLocallyTitle : l10n.sosSentTitle,
                     style: TextStyle(
                       color: ocorrencia.statusEnvioSos == 'PENDENTE' ? AppTheme.warningOrange : AppTheme.primaryGreen,
                     ),
@@ -64,13 +64,13 @@ class _InicioTabState extends State<InicioTab> {
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('OK'),
+                      child: Text(l10n.okButton),
                     ),
                   ],
                 ),
               );
             },
-            child: const Text('CONFIRMAR SOS'),
+            child: Text(l10n.confirmSosButton),
           ),
         ],
       ),
@@ -79,6 +79,7 @@ class _InicioTabState extends State<InicioTab> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final auth = context.watch<AuthProvider>();
     final ativProvider = context.watch<AtividadeProvider>();
     final ativ = ativProvider.atividadeAtiva;
@@ -109,12 +110,12 @@ class _InicioTabState extends State<InicioTab> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Olá, ${auth.usuarioLogado?.nome ?? "Trilheiro"}',
+                          l10n.greeting(auth.usuarioLogado?.nome ?? l10n.profileTrilheiro),
                           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textDark),
                         ),
-                        const Text(
-                          'Pronto para a próxima aventura?',
-                          style: TextStyle(fontSize: 13, color: AppTheme.textMuted),
+                        Text(
+                          l10n.readyForAdventure,
+                          style: const TextStyle(fontSize: 13, color: AppTheme.textMuted),
                         ),
                       ],
                     ),
@@ -136,7 +137,7 @@ class _InicioTabState extends State<InicioTab> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              ativ.estaEmAndamento ? 'TRILHA EM ANDAMENTO' : 'ATIVIDADE PREPARADA',
+                              ativ.estaEmAndamento ? l10n.trailInProgress : l10n.activityPrepared,
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
@@ -150,7 +151,7 @@ class _InicioTabState extends State<InicioTab> {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
-                                ativ.statusAtividadeDescricao,
+                                ativ.statusAtividadeDescricaoLocalizada(l10n),
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
@@ -170,20 +171,20 @@ class _InicioTabState extends State<InicioTab> {
                           children: [
                             const Icon(Icons.people_outline, size: 16, color: AppTheme.textMuted),
                             const SizedBox(width: 4),
-                            Text('${ativ.quantidadeParticipantes} participantes'),
+                            Text(l10n.participantsCount(ativ.quantidadeParticipantes)),
                             const SizedBox(width: 16),
                             const Icon(Icons.timer_outlined, size: 16, color: AppTheme.textMuted),
                             const SizedBox(width: 4),
-                            Text('Previsão: ${ativ.previsaoRetorno.hour.toString().padLeft(2, "0")}:${ativ.previsaoRetorno.minute.toString().padLeft(2, "0")}'),
+                            Text(l10n.forecastLabel('${ativ.previsaoRetorno.hour.toString().padLeft(2, "0")}:${ativ.previsaoRetorno.minute.toString().padLeft(2, "0")}')),
                           ],
                         ),
                         const SizedBox(height: 18),
                         if (ativ.estaPreparada) ...[
                           ElevatedButton.icon(
                             icon: const Icon(Icons.play_arrow),
-                            label: const Text('INICIAR TRILHA'),
+                            label: Text(l10n.startTrailButton),
                             onPressed: () async {
-                              final ok = await ativProvider.iniciarAtividade();
+                              final ok = await ativProvider.iniciarAtividade(l10n);
                               if (ok && mounted) {
                                 Navigator.of(context).push(
                                   MaterialPageRoute(builder: (_) => const MapaTrilhaScreen()),
@@ -198,7 +199,7 @@ class _InicioTabState extends State<InicioTab> {
                                 flex: 2,
                                 child: ElevatedButton.icon(
                                   icon: const Icon(Icons.map_outlined),
-                                  label: const Text('VER MAPA'),
+                                  label: Text(l10n.viewMapButton),
                                   onPressed: () {
                                     Navigator.of(context).push(
                                       MaterialPageRoute(builder: (_) => const MapaTrilhaScreen()),
@@ -232,20 +233,20 @@ class _InicioTabState extends State<InicioTab> {
                       children: [
                         const Icon(Icons.terrain, size: 50, color: AppTheme.primaryGreen),
                         const SizedBox(height: 12),
-                        const Text(
-                          'Nenhuma atividade em andamento',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        Text(
+                          l10n.noActivityInProgress,
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          'Prepare sua trilha na aba Gravar antes de sair, para garantir que os dados essenciais e contatos fiquem salvos.',
+                        Text(
+                          l10n.prepareTrailHint,
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 13, color: AppTheme.textMuted),
+                          style: const TextStyle(fontSize: 13, color: AppTheme.textMuted),
                         ),
                         const SizedBox(height: 16),
                         ElevatedButton.icon(
                           icon: const Icon(Icons.add_location_alt_outlined),
-                          label: const Text('PREPARAR NOVA ATIVIDADE'),
+                          label: Text(l10n.prepareNewActivityButton),
                           onPressed: () {
                             Navigator.of(context).push(
                               MaterialPageRoute(builder: (_) => const PrepararAtividadeScreen()),
@@ -259,27 +260,27 @@ class _InicioTabState extends State<InicioTab> {
               ],
 
               const SizedBox(height: 24),
-              const Text('Acesso Rápido', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
+              Text(l10n.quickAccessTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
               const SizedBox(height: 12),
 
               _buildMenuCard(
                 icon: Icons.contact_phone_outlined,
-                titulo: 'Contatos de Emergência',
-                subtitulo: 'Até 3 contatos acionados em caso de SOS',
+                titulo: l10n.emergencyContactsTitle,
+                subtitulo: l10n.emergencyContactsSubtitle,
                 onTap: () {
                   Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ContatosScreen()));
                 },
               ),
 
               const SizedBox(height: 24),
-              const Text('Histórico de Atividades', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
+              Text(l10n.historyTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
               const SizedBox(height: 12),
 
               if (ativProvider.historico.isEmpty) ...[
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 20),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
                   child: Center(
-                    child: Text('Nenhuma atividade finalizada ainda.', style: TextStyle(color: AppTheme.textMuted)),
+                    child: Text(l10n.noFinishedActivities, style: const TextStyle(color: AppTheme.textMuted)),
                   ),
                 ),
               ] else ...[
@@ -292,7 +293,10 @@ class _InicioTabState extends State<InicioTab> {
                         child: Icon(Icons.hiking, color: AppTheme.primaryGreen),
                       ),
                       title: Text(h.trilhaRegiao, style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text('Data: ${h.horarioInicio.day}/${h.horarioInicio.month}/${h.horarioInicio.year} - ${h.statusAtividadeDescricao}'),
+                      subtitle: Text(l10n.historyDateStatus(
+                        '${h.horarioInicio.day}/${h.horarioInicio.month}/${h.horarioInicio.year}',
+                        h.statusAtividadeDescricaoLocalizada(l10n),
+                      )),
                       trailing: const Icon(Icons.chevron_right),
                     ),
                   ),

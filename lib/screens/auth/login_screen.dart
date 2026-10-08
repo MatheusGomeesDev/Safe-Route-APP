@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../providers/auth_provider.dart';
 import '../main/main_shell_screen.dart';
 import 'cadastro_screen.dart';
@@ -32,6 +33,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final sucesso = await authProvider.login(
       _emailController.text,
       _senhaController.text,
+      AppLocalizations.of(context)!,
     );
 
     if (sucesso && mounted) {
@@ -51,6 +53,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       body: SafeArea(
@@ -69,10 +72,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     color: AppTheme.primaryGreen,
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'SafeRoute',
+                  Text(
+                    l10n.appTitle,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
                       color: AppTheme.primaryGreen,
@@ -80,10 +83,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Segurança e suporte para trilhas em áreas remotas',
+                  Text(
+                    l10n.loginTagline,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 14,
                       color: Colors.grey,
                     ),
@@ -92,16 +95,16 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextFormField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'E-mail',
-                      prefixIcon: Icon(Icons.email_outlined, color: AppTheme.primaryGreen),
+                    decoration: InputDecoration(
+                      labelText: l10n.emailLabel,
+                      prefixIcon: const Icon(Icons.email_outlined, color: AppTheme.primaryGreen),
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return 'Informe o seu e-mail';
+                        return l10n.emailRequired;
                       }
                       if (!value.contains('@')) {
-                        return 'E-mail inválido';
+                        return l10n.emailInvalid;
                       }
                       return null;
                     },
@@ -111,7 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     controller: _senhaController,
                     obscureText: _obscurePassword,
                     decoration: InputDecoration(
-                      labelText: 'Senha',
+                      labelText: l10n.passwordLabel,
                       prefixIcon: const Icon(Icons.lock_outline, color: AppTheme.primaryGreen),
                       suffixIcon: IconButton(
                         icon: Icon(
@@ -127,10 +130,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return 'Informe a sua senha';
+                        return l10n.passwordRequired;
                       }
                       if (value.length < 6) {
-                        return 'A senha deve ter pelo menos 6 caracteres';
+                        return l10n.passwordMinLength;
                       }
                       return null;
                     },
@@ -144,7 +147,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             width: 24,
                             child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                           )
-                        : const Text('ENTRAR'),
+                        : Text(l10n.loginButton),
                   ),
                   const SizedBox(height: 16),
                   OutlinedButton(
@@ -153,7 +156,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         MaterialPageRoute(builder: (_) => const CadastroScreen()),
                       );
                     },
-                    child: const Text('CRIAR NOVA CONTA'),
+                    child: Text(l10n.createAccountButton),
                   ),
                 ],
               ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
+import '../../l10n/app_localizations.dart';
 import '../../providers/pontos_provider.dart';
 
 class NovoPontoDialog extends StatefulWidget {
@@ -16,15 +17,15 @@ class _NovoPontoDialogState extends State<NovoPontoDialog> {
   String _tipoSelecionado = 'AGUA';
   final _descricaoController = TextEditingController();
 
-  final List<Map<String, String>> _tipos = [
-    {'codigo': 'AGUA', 'nome': 'Fonte de Água'},
-    {'codigo': 'CACH', 'nome': 'Cachoeira'},
-    {'codigo': 'ABRG', 'nome': 'Abrigo'},
-    {'codigo': 'PERG', 'nome': 'Perigo na Trilha'},
-    {'codigo': 'DESM', 'nome': 'Desmoronamento'},
-    {'codigo': 'BLOQ', 'nome': 'Passagem Bloqueada'},
-    {'codigo': 'ALTC', 'nome': 'Alteração do Caminho'},
-  ];
+  List<Map<String, String>> _tipos(AppLocalizations l10n) => [
+        {'codigo': 'AGUA', 'nome': l10n.pointTypeAguaFull},
+        {'codigo': 'CACH', 'nome': l10n.pointTypeCachFull},
+        {'codigo': 'ABRG', 'nome': l10n.pointTypeAbrgFull},
+        {'codigo': 'PERG', 'nome': l10n.pointTypePergFull},
+        {'codigo': 'DESM', 'nome': l10n.pointTypeDesmFull},
+        {'codigo': 'BLOQ', 'nome': l10n.pointTypeBloqFull},
+        {'codigo': 'ALTC', 'nome': l10n.pointTypeAltcFull},
+      ];
 
   @override
   void dispose() {
@@ -34,20 +35,21 @@ class _NovoPontoDialogState extends State<NovoPontoDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final pontosProv = context.watch<PontosProvider>();
 
     return AlertDialog(
-      title: const Text('Novo Ponto Colaborativo'),
+      title: Text(l10n.newCollabPointTitle),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Tipo de Ponto:', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text(l10n.pointTypeLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
             DropdownButtonFormField<String>(
               value: _tipoSelecionado,
-              items: _tipos.map((t) {
+              items: _tipos(l10n).map((t) {
                 return DropdownMenuItem(
                   value: t['codigo'],
                   child: Text(t['nome']!),
@@ -62,15 +64,18 @@ class _NovoPontoDialogState extends State<NovoPontoDialog> {
             const SizedBox(height: 14),
             TextField(
               controller: _descricaoController,
-              decoration: const InputDecoration(
-                labelText: 'Descrição ou Observações',
-                hintText: 'Ex: Água potável perto da cachoeira',
+              decoration: InputDecoration(
+                labelText: l10n.descriptionOrNotesLabel,
+                hintText: l10n.descriptionHint,
               ),
               maxLines: 2,
             ),
             const SizedBox(height: 10),
             Text(
-              'Coordenadas: ${widget.posicao.latitude.toStringAsFixed(5)}, ${widget.posicao.longitude.toStringAsFixed(5)}',
+              l10n.coordinatesLabel(
+                widget.posicao.latitude.toStringAsFixed(5),
+                widget.posicao.longitude.toStringAsFixed(5),
+              ),
               style: const TextStyle(fontSize: 12, color: Colors.grey),
             ),
           ],
@@ -79,7 +84,7 @@ class _NovoPontoDialogState extends State<NovoPontoDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('CANCELAR'),
+          child: Text(l10n.cancelButton),
         ),
         ElevatedButton(
           onPressed: pontosProv.carregando
@@ -92,15 +97,16 @@ class _NovoPontoDialogState extends State<NovoPontoDialog> {
                     descricao: _descricaoController.text,
                     latitude: widget.posicao.latitude,
                     longitude: widget.posicao.longitude,
+                    l10n: l10n,
                   );
                   if (ok && mounted) {
                     nav.pop();
                     scaffold.showSnackBar(
-                      const SnackBar(content: Text('Ponto colaborativo salvo com sucesso!')),
+                      SnackBar(content: Text(l10n.pointSavedSuccess)),
                     );
                   }
                 },
-          child: const Text('SALVAR'),
+          child: Text(l10n.saveButton),
         ),
       ],
     );

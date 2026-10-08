@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/ponto_visual.dart';
+import '../../l10n/app_localizations.dart';
 import '../../providers/pontos_provider.dart';
 
 class PontosScreen extends StatefulWidget {
@@ -22,19 +23,20 @@ class _PontosScreenState extends State<PontosScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final pontosProv = context.watch<PontosProvider>();
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pontos Colaborativos'),
+        title: Text(l10n.collabPointsTitle),
       ),
       body: pontosProv.carregando
           ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryGreen))
           : RefreshIndicator(
               onRefresh: () => pontosProv.carregarPontos(),
               child: pontosProv.pontos.isEmpty
-                  ? const Center(
-                      child: Text('Nenhum ponto colaborativo registrado.'),
+                  ? Center(
+                      child: Text(l10n.noCollabPointsRegistered),
                     )
                   : ListView.builder(
                       padding: const EdgeInsets.all(16),
@@ -62,7 +64,7 @@ class _PontosScreenState extends State<PontosScreen> {
                                 if (p.descricao != null && p.descricao!.isNotEmpty)
                                   Text(p.descricao!),
                                 Text(
-                                  'Registrado por: ${p.nomeUsuario ?? "Anônimo"}',
+                                  l10n.registeredByLabel(p.nomeUsuario ?? l10n.anonymousFallback),
                                   style: const TextStyle(fontSize: 11, color: Colors.grey),
                                 ),
                               ],
@@ -72,14 +74,14 @@ class _PontosScreenState extends State<PontosScreen> {
                                 if (val == 'inativar') {
                                   pontosProv.inativarPonto(p.idPonto);
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('Ponto marcado como inativo/desatualizado (CT31)')),
+                                    SnackBar(content: Text(l10n.markedInactiveSnackbar)),
                                   );
                                 }
                               },
                               itemBuilder: (ctx) => [
-                                const PopupMenuItem(
+                                PopupMenuItem(
                                   value: 'inativar',
-                                  child: Text('Marcar como desatualizado/inativo'),
+                                  child: Text(l10n.markInactiveMenuItem),
                                 ),
                               ],
                             ),

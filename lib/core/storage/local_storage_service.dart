@@ -43,6 +43,15 @@ class LocalStorageService {
     return _prefs?.getString(AppConstants.keyPerfilUsuario);
   }
 
+  static Future<void> salvarIdioma(String codigoIdioma) async {
+    final prefs = _prefs ?? await SharedPreferences.getInstance();
+    await prefs.setString(AppConstants.keyIdiomaApp, codigoIdioma);
+  }
+
+  static String? getIdioma() {
+    return _prefs?.getString(AppConstants.keyIdiomaApp);
+  }
+
   static bool get estaLogado {
     final token = getToken();
     return token != null && token.isNotEmpty;

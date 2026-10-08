@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/network/api_client.dart';
+import '../l10n/app_localizations.dart';
 import '../models/equipe_resgate_model.dart';
 import '../models/membro_equipe_model.dart';
 import '../models/ocorrencia_model.dart';
@@ -63,7 +64,7 @@ class GruposProvider extends ChangeNotifier {
     _minhaEquipe = (res.sucesso && res.dados != null) ? EquipeResgateModel.fromJson(res.dados) : null;
   }
 
-  Future<bool> criarEquipe(String identificacaoEquipe) async {
+  Future<bool> criarEquipe(String identificacaoEquipe, AppLocalizations l10n) async {
     _erro = null;
     final res = await ApiClient.post('/grupos/equipes', body: {'identificacaoEquipe': identificacaoEquipe.trim()});
     if (res.sucesso && res.dados != null) {
@@ -72,12 +73,12 @@ class GruposProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     }
-    _erro = res.mensagemErro ?? 'Erro ao criar grupo';
+    _erro = res.mensagemErro ?? l10n.errorCreatingGroup;
     notifyListeners();
     return false;
   }
 
-  Future<bool> solicitarEntrada(int idEquipe) async {
+  Future<bool> solicitarEntrada(int idEquipe, AppLocalizations l10n) async {
     _erro = null;
     final res = await ApiClient.post('/grupos/equipes/$idEquipe/solicitar');
     if (res.sucesso) {
@@ -85,7 +86,7 @@ class GruposProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     }
-    _erro = res.mensagemErro ?? 'Erro ao solicitar entrada no grupo';
+    _erro = res.mensagemErro ?? l10n.errorRequestingGroupEntry;
     notifyListeners();
     return false;
   }

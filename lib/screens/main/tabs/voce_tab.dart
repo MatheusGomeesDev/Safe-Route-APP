@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/atividade_provider.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../providers/locale_provider.dart';
 import '../../auth/login_screen.dart';
 import '../../trilheiro/contatos_screen.dart';
 
@@ -24,21 +26,71 @@ class _VoceTabState extends State<VoceTab> {
     });
   }
 
-  String _descricaoPerfil(String? perfil) {
+  String _descricaoPerfil(AppLocalizations l10n, String? perfil) {
     switch (perfil) {
       case AppConstants.perfilResgate:
-        return 'Equipe de Resgate';
+        return l10n.profileRescueTeam;
       case AppConstants.perfilAdmin:
-        return 'Administrador';
+        return l10n.profileAdmin;
       default:
-        return 'Trilheiro';
+        return l10n.profileTrilheiro;
+    }
+  }
+
+  void _abrirSeletorIdioma(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final localeProvider = context.read<LocaleProvider>();
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        Widget opcao(Locale locale, String label) {
+          return RadioListTile<Locale>(
+            value: locale,
+            // ignore: deprecated_member_use
+            groupValue: localeProvider.locale,
+            title: Text(label),
+            activeColor: AppTheme.primaryGreen,
+            // ignore: deprecated_member_use
+            onChanged: (novoLocale) {
+              localeProvider.definirIdioma(novoLocale);
+              Navigator.of(ctx).pop();
+            },
+          );
+        }
+
+        return AlertDialog(
+          title: Text(l10n.selectLanguageTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              opcao(const Locale('pt'), l10n.languagePortuguese),
+              opcao(const Locale('en'), l10n.languageEnglish),
+              opcao(const Locale('es'), l10n.languageSpanish),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  String _nomeIdioma(AppLocalizations l10n, Locale? locale) {
+    switch (locale?.languageCode) {
+      case 'en':
+        return l10n.languageEnglish;
+      case 'es':
+        return l10n.languageSpanish;
+      default:
+        return l10n.languagePortuguese;
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final auth = context.watch<AuthProvider>();
     final ativ = context.watch<AtividadeProvider>();
+    final localeProvider = context.watch<LocaleProvider>();
     final usuario = auth.usuarioLogado;
     final concluidas = ativ.historico.where((h) => h.estaFinalizada).length;
 
@@ -76,7 +128,7 @@ class _VoceTabState extends State<VoceTab> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
-                          _descricaoPerfil(usuario?.perfil),
+                          _descricaoPerfil(l10n, usuario?.perfil),
                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.primaryDark),
                         ),
                       ),
@@ -89,25 +141,25 @@ class _VoceTabState extends State<VoceTab> {
 
             Row(
               children: [
-                Expanded(child: _statTile('Trilhas concluídas', '$concluidas')),
+                Expanded(child: _statTile(l10n.completedTrailsLabel, '$concluidas')),
                 const SizedBox(width: 12),
-                Expanded(child: _statTile('No histórico', '${ativ.historico.length}')),
+                Expanded(child: _statTile(l10n.inHistoryLabel, '${ativ.historico.length}')),
               ],
             ),
 
             const SizedBox(height: 24),
-            const Text('Meus Dados', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
+            Text(l10n.myDataTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
             const SizedBox(height: 10),
             Card(
               child: Column(
                 children: [
-                  _dadoTile(Icons.email_outlined, 'E-mail de login', usuario?.emailLogin),
+                  _dadoTile(l10n, Icons.email_outlined, l10n.loginEmailTileLabel, usuario?.emailLogin),
                   const Divider(height: 1),
-                  _dadoTile(Icons.location_city_outlined, 'Cidade', usuario?.cidade),
+                  _dadoTile(l10n, Icons.location_city_outlined, l10n.cityTileLabel, usuario?.cidade),
                   const Divider(height: 1),
-                  _dadoTile(Icons.map_outlined, 'Estado', usuario?.estado),
+                  _dadoTile(l10n, Icons.map_outlined, l10n.stateTileLabel, usuario?.estado),
                   const Divider(height: 1),
-                  _dadoTile(Icons.home_outlined, 'Endereço (protegido)', usuario?.endereco),
+                  _dadoTile(l10n, Icons.home_outlined, l10n.addressProtectedTileLabel, usuario?.endereco),
                 ],
               ),
             ),
@@ -116,8 +168,8 @@ class _VoceTabState extends State<VoceTab> {
             Card(
               child: ListTile(
                 leading: const Icon(Icons.contact_phone_outlined, color: AppTheme.primaryGreen),
-                title: const Text('Contatos de Emergência'),
-                subtitle: const Text('Até 3 contatos para acionamento em caso de SOS'),
+                title: Text(l10n.emergencyContactsTitle),
+                subtitle: Text(l10n.emergencyContactsSubtitle2),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ContatosScreen()));
@@ -125,11 +177,22 @@ class _VoceTabState extends State<VoceTab> {
               ),
             ),
 
+            const SizedBox(height: 20),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.language, color: AppTheme.primaryGreen),
+                title: Text(l10n.languageTileLabel),
+                subtitle: Text(_nomeIdioma(l10n, localeProvider.locale)),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _abrirSeletorIdioma(context),
+              ),
+            ),
+
             const SizedBox(height: 24),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(foregroundColor: AppTheme.sosRed, side: const BorderSide(color: AppTheme.sosRed)),
               icon: const Icon(Icons.logout),
-              label: const Text('SAIR DA CONTA'),
+              label: Text(l10n.logoutButton),
               onPressed: () async {
                 await auth.logout();
                 if (context.mounted) {
@@ -163,12 +226,12 @@ class _VoceTabState extends State<VoceTab> {
     );
   }
 
-  Widget _dadoTile(IconData icon, String label, String? valor) {
+  Widget _dadoTile(AppLocalizations l10n, IconData icon, String label, String? valor) {
     return ListTile(
       leading: Icon(icon, color: AppTheme.primaryGreen),
       title: Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
       subtitle: Text(
-        (valor == null || valor.isEmpty) ? 'Não informado' : valor,
+        (valor == null || valor.isEmpty) ? l10n.notInformed : valor,
         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppTheme.textDark),
       ),
     );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../providers/auth_provider.dart';
 
 class CadastroScreen extends StatefulWidget {
@@ -41,12 +42,13 @@ class _CadastroScreenState extends State<CadastroScreen> {
       cidade: _cidadeController.text,
       estado: _estadoController.text,
       endereco: _enderecoController.text,
+      l10n: AppLocalizations.of(context)!,
     );
 
     if (sucesso && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Conta criada com sucesso! Faça login para continuar.'),
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.accountCreatedSuccess),
           backgroundColor: AppTheme.primaryGreen,
         ),
       );
@@ -64,10 +66,11 @@ class _CadastroScreenState extends State<CadastroScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Criar Conta'),
+        title: Text(l10n.createAccountTitle),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -76,30 +79,30 @@ class _CadastroScreenState extends State<CadastroScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Preencha seus dados para ter mais segurança durante suas aventuras.',
-                style: TextStyle(fontSize: 14, color: Colors.grey),
+              Text(
+                l10n.cadastroIntro,
+                style: const TextStyle(fontSize: 14, color: Colors.grey),
               ),
               const SizedBox(height: 20),
               TextFormField(
                 controller: _nomeController,
-                decoration: const InputDecoration(
-                  labelText: 'Nome Completo *',
-                  prefixIcon: Icon(Icons.person_outline, color: AppTheme.primaryGreen),
+                decoration: InputDecoration(
+                  labelText: l10n.fullNameLabel,
+                  prefixIcon: const Icon(Icons.person_outline, color: AppTheme.primaryGreen),
                 ),
-                validator: (value) => value == null || value.trim().isEmpty ? 'Informe seu nome' : null,
+                validator: (value) => value == null || value.trim().isEmpty ? l10n.fullNameRequired : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                  labelText: 'E-mail de Login *',
-                  prefixIcon: Icon(Icons.email_outlined, color: AppTheme.primaryGreen),
+                decoration: InputDecoration(
+                  labelText: l10n.loginEmailLabel,
+                  prefixIcon: const Icon(Icons.email_outlined, color: AppTheme.primaryGreen),
                 ),
                 validator: (value) {
-                  if (value == null || value.trim().isEmpty) return 'Informe seu e-mail';
-                  if (!value.contains('@')) return 'E-mail inválido';
+                  if (value == null || value.trim().isEmpty) return l10n.emailRequired;
+                  if (!value.contains('@')) return l10n.emailInvalid;
                   return null;
                 },
               ),
@@ -107,11 +110,11 @@ class _CadastroScreenState extends State<CadastroScreen> {
               TextFormField(
                 controller: _senhaController,
                 obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Senha * (mínimo 6 caracteres)',
-                  prefixIcon: Icon(Icons.lock_outline, color: AppTheme.primaryGreen),
+                decoration: InputDecoration(
+                  labelText: l10n.passwordMinLabel,
+                  prefixIcon: const Icon(Icons.lock_outline, color: AppTheme.primaryGreen),
                 ),
-                validator: (value) => value == null || value.length < 6 ? 'Mínimo de 6 caracteres' : null,
+                validator: (value) => value == null || value.length < 6 ? l10n.passwordMinCharsError : null,
               ),
               const SizedBox(height: 16),
               Row(
@@ -120,9 +123,9 @@ class _CadastroScreenState extends State<CadastroScreen> {
                     flex: 2,
                     child: TextFormField(
                       controller: _cidadeController,
-                      decoration: const InputDecoration(
-                        labelText: 'Cidade',
-                        prefixIcon: Icon(Icons.location_city_outlined, color: AppTheme.primaryGreen),
+                      decoration: InputDecoration(
+                        labelText: l10n.cityLabel,
+                        prefixIcon: const Icon(Icons.location_city_outlined, color: AppTheme.primaryGreen),
                       ),
                     ),
                   ),
@@ -131,8 +134,8 @@ class _CadastroScreenState extends State<CadastroScreen> {
                     flex: 1,
                     child: TextFormField(
                       controller: _estadoController,
-                      decoration: const InputDecoration(
-                        labelText: 'UF',
+                      decoration: InputDecoration(
+                        labelText: l10n.stateLabel,
                       ),
                     ),
                   ),
@@ -141,10 +144,10 @@ class _CadastroScreenState extends State<CadastroScreen> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _enderecoController,
-                decoration: const InputDecoration(
-                  labelText: 'Endereço Residencial (Protegido)',
-                  prefixIcon: Icon(Icons.home_outlined, color: AppTheme.primaryGreen),
-                  helperText: 'Apenas equipes de socorro em resgate ativo têm acesso',
+                decoration: InputDecoration(
+                  labelText: l10n.addressLabel,
+                  prefixIcon: const Icon(Icons.home_outlined, color: AppTheme.primaryGreen),
+                  helperText: l10n.addressHelper,
                 ),
               ),
               const SizedBox(height: 30),
@@ -156,7 +159,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
                         width: 24,
                         child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                       )
-                    : const Text('CADASTRAR'),
+                    : Text(l10n.registerButton),
               ),
             ],
           ),
