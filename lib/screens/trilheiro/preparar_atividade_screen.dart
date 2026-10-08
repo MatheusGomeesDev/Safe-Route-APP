@@ -1,7 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../../core/services/weather_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../l10n/app_localizations.dart';
+import '../../models/clima_model.dart';
 import '../../providers/atividade_provider.dart';
 
 class PrepararAtividadeScreen extends StatefulWidget {
@@ -25,11 +29,22 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
   Map<String, dynamic>? _tempoMedioInfo;
   bool _consultandoTempo = false;
 
+  ClimaDiario? _climaInfo;
+  bool _consultandoClima = false;
+  Timer? _climaDebounce;
+
+  @override
+  void initState() {
+    super.initState();
+    _agendarConsultaClima();
+  }
+
   @override
   void dispose() {
     _trilhaController.dispose();
     _participantesController.dispose();
     _idadesMenoresController.dispose();
+    _climaDebounce?.cancel();
     super.dispose();
   }
 
@@ -47,6 +62,26 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
     });
   }
 
+  /// Agenda a consulta de clima com um pequeno debounce para não disparar
+  /// uma requisição a cada tecla digitada no campo de trilha/região.
+  void _agendarConsultaClima() {
+    _climaDebounce?.cancel();
+    _climaDebounce = Timer(const Duration(milliseconds: 700), _consultarClima);
+  }
+
+  Future<void> _consultarClima() async {
+    setState(() => _consultandoClima = true);
+    final clima = await WeatherService.consultarPrevisao(
+      localTexto: _trilhaController.text,
+      data: _horarioInicio,
+    );
+    if (!mounted) return;
+    setState(() {
+      _climaInfo = clima;
+      _consultandoClima = false;
+    });
+  }
+
   Future<void> _salvarAtividade() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -59,12 +94,13 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
       quantidadeParticipantes: int.tryParse(_participantesController.text) ?? 1,
       presencaMenores: _presencaMenores,
       idadesMenores: _presencaMenores ? _idadesMenoresController.text : null,
+      l10n: AppLocalizations.of(context)!,
     );
 
     if (sucesso && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Atividade preparada com sucesso! Dados salvos para uso offline.'),
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.activityPreparedSuccess),
           backgroundColor: AppTheme.primaryGreen,
         ),
       );
@@ -81,12 +117,13 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final ativ = context.watch<AtividadeProvider>();
     final dateFormat = DateFormat('dd/MM/yyyy HH:mm');
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Preparar Atividade'),
+        title: Text(l10n.prepareActivityTitle),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -95,22 +132,23 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Informações do Percurso',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              Text(
+                l10n.routeInfoTitle,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _trilhaController,
-                decoration: const InputDecoration(
-                  labelText: 'Nome da Trilha ou Região *',
-                  prefixIcon: Icon(Icons.terrain, color: AppTheme.primaryGreen),
-                  hintText: 'Ex: Morro do Anhangava',
+                decoration: InputDecoration(
+                  labelText: l10n.trailNameLabel,
+                  prefixIcon: const Icon(Icons.terrain, color: AppTheme.primaryGreen),
+                  hintText: l10n.trailNameHint,
                 ),
                 onChanged: (val) {
                   _consultarTempoMedio(val);
+                  _agendarConsultaClima();
                 },
-                validator: (val) => val == null || val.trim().isEmpty ? 'Informe o nome da trilha' : null,
+                validator: (val) => val == null || val.trim().isEmpty ? l10n.trailNameRequired : null,
               ),
 
               // Exibição de Tempo Médio Histórico (RF18, RN09, CT10, CT11)
@@ -134,7 +172,10 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Tempo médio histórico nesta trilha: ${_tempoMedioInfo!["tempoMedioFormatado"]} (Referência de ${_tempoMedioInfo!["quantidadeAtividadesConcluidas"]} trilhas).',
+                          l10n.avgTimeHint(
+                            _tempoMedioInfo!["tempoMedioFormatado"].toString(),
+                            (_tempoMedioInfo!["quantidadeAtividadesConcluidas"] as num).toInt(),
+                          ),
                           style: const TextStyle(fontSize: 13, color: AppTheme.primaryDark, fontWeight: FontWeight.w500),
                         ),
                       ),
@@ -144,16 +185,16 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
               ],
 
               const SizedBox(height: 20),
-              const Text(
-                'Horários e Previsão',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              Text(
+                l10n.schedulesTitle,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
 
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.access_time, color: AppTheme.primaryGreen),
-                title: const Text('Horário de Início'),
+                title: Text(l10n.startTimeLabel),
                 subtitle: Text(dateFormat.format(_horarioInicio)),
                 trailing: const Icon(Icons.edit_calendar),
                 onTap: () async {
@@ -172,15 +213,34 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
                       setState(() {
                         _horarioInicio = DateTime(data.year, data.month, data.day, hora.hour, hora.minute);
                       });
+                      _agendarConsultaClima();
                     }
                   }
                 },
               ),
               const Divider(),
+
+              if (_consultandoClima || _climaInfo != null) ...[
+                Text(
+                  l10n.weatherSectionTitle,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textMuted),
+                ),
+                const SizedBox(height: 8),
+              ],
+              if (_consultandoClima)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: LinearProgressIndicator(color: AppTheme.primaryGreen),
+                )
+              else if (_climaInfo != null) ...[
+                _WeatherCard(clima: _climaInfo!, l10n: l10n),
+                const SizedBox(height: 16),
+              ],
+
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.timer_outlined, color: AppTheme.primaryGreen),
-                title: const Text('Previsão de Retorno'),
+                title: Text(l10n.returnForecastLabel),
                 subtitle: Text(dateFormat.format(_previsaoRetorno)),
                 trailing: const Icon(Icons.edit_calendar),
                 onTap: () async {
@@ -205,35 +265,35 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
               ),
 
               const SizedBox(height: 20),
-              const Text(
-                'Participantes e Logística',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              Text(
+                l10n.participantsLogisticsTitle,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
 
               TextFormField(
                 controller: _participantesController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Quantidade de Participantes',
-                  prefixIcon: Icon(Icons.group_outlined, color: AppTheme.primaryGreen),
+                decoration: InputDecoration(
+                  labelText: l10n.participantsCountLabel,
+                  prefixIcon: const Icon(Icons.group_outlined, color: AppTheme.primaryGreen),
                 ),
                 validator: (val) => val == null || int.tryParse(val) == null || int.parse(val) < 1
-                    ? 'Mínimo de 1 participante'
+                    ? l10n.minParticipantsError
                     : null,
               ),
 
               const SizedBox(height: 12),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Haverá Acampamento?'),
+                title: Text(l10n.campingQuestion),
                 value: _possuiAcampamento,
                 onChanged: (val) => setState(() => _possuiAcampamento = val),
               ),
 
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Presença de Menores de Idade?'),
+                title: Text(l10n.minorsPresentQuestion),
                 value: _presencaMenores,
                 onChanged: (val) => setState(() => _presencaMenores = val),
               ),
@@ -242,9 +302,9 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _idadesMenoresController,
-                  decoration: const InputDecoration(
-                    labelText: 'Idades dos Menores (ex: 10, 14 anos)',
-                    prefixIcon: Icon(Icons.child_care, color: AppTheme.primaryGreen),
+                  decoration: InputDecoration(
+                    labelText: l10n.minorsAgesLabel,
+                    prefixIcon: const Icon(Icons.child_care, color: AppTheme.primaryGreen),
                   ),
                 ),
               ],
@@ -258,7 +318,7 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
                         width: 20,
                         child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                       )
-                    : const Text('SALVAR E BAIXAR MAPA OFFLINE'),
+                    : Text(l10n.saveAndDownloadMapButton),
                 onPressed: ativ.carregando ? null : _salvarAtividade,
               ),
             ],
@@ -271,4 +331,70 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
 
 extension DateTimeExtension on DateTime {
   DateTime plusHours(int hours) => add(Duration(hours: hours));
+}
+
+class _WeatherCard extends StatelessWidget {
+  final ClimaDiario clima;
+  final AppLocalizations l10n;
+
+  const _WeatherCard({required this.clima, required this.l10n});
+
+  (IconData, Color, String) _apresentacao() {
+    switch (clima.condicao) {
+      case CondicaoClima.chuvoso:
+        return (Icons.umbrella, AppTheme.darkBlue, l10n.weatherConditionRainy);
+      case CondicaoClima.nublado:
+        return (Icons.cloud_outlined, AppTheme.textMuted, l10n.weatherConditionCloudy);
+      case CondicaoClima.ensolarado:
+        return (Icons.wb_sunny_outlined, AppTheme.warningOrange, l10n.weatherConditionSunny);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (icone, cor, condicaoLabel) = _apresentacao();
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppTheme.beige,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.sand),
+      ),
+      child: Row(
+        children: [
+          Icon(icone, color: cor, size: 32),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  condicaoLabel,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  l10n.weatherTempRange(
+                    clima.tempMaxima.round().toString(),
+                    clima.tempMinima.round().toString(),
+                  ),
+                  style: const TextStyle(fontSize: 13, color: AppTheme.textDark),
+                ),
+                Text(
+                  l10n.weatherRainChance(clima.chanceChuva),
+                  style: const TextStyle(fontSize: 13, color: AppTheme.textMuted),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.weatherLocationLabel(clima.localResolvido),
+                  style: const TextStyle(fontSize: 11, color: AppTheme.textMuted, fontStyle: FontStyle.italic),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
