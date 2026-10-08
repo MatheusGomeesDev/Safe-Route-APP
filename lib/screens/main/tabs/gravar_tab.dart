@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/ponto_visual.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/atividade_provider.dart';
 import '../../../providers/ocorrencia_provider.dart';
 import '../../../providers/pontos_provider.dart';
@@ -30,34 +32,33 @@ class _GravarTabState extends State<GravarTab> {
   }
 
   void _confirmarSos(BuildContext context, int idAtividade) {
+    final l10n = AppLocalizations.of(context)!;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: AppTheme.sosRed, size: 28),
-            SizedBox(width: 8),
-            Text('Acionar SOS?'),
+            const Icon(Icons.warning_amber_rounded, color: AppTheme.sosRed, size: 28),
+            const SizedBox(width: 8),
+            Text(l10n.sosConfirmTitle),
           ],
         ),
-        content: const Text(
-          'Suas coordenadas GPS atuais serão confirmadas e enviadas para a central de resgate.\n\nSem internet, o alerta fica como pendente e é sincronizado automaticamente assim que a conexão voltar.',
-        ),
+        content: Text(l10n.sosConfirmBody2),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('CANCELAR')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(l10n.cancelButton)),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppTheme.sosRed),
             onPressed: () async {
               Navigator.of(ctx).pop();
               final ocorrencia = context.read<OcorrenciaProvider>();
-              await ocorrencia.acionarSos(idAtividade: idAtividade);
+              await ocorrencia.acionarSos(idAtividade: idAtividade, l10n: l10n);
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(ocorrencia.mensagemRetorno ?? 'SOS acionado.')),
+                  SnackBar(content: Text(ocorrencia.mensagemRetorno ?? l10n.sosTriggeredFallback)),
                 );
               }
             },
-            child: const Text('CONFIRMAR SOS'),
+            child: Text(l10n.confirmSosButton),
           ),
         ],
       ),
@@ -65,30 +66,24 @@ class _GravarTabState extends State<GravarTab> {
   }
 
   void _finalizarTrilha(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Finalizar Atividade?'),
-        content: const Text('Deseja concluir a gravação do seu percurso? A atividade será finalizada.'),
+        title: Text(l10n.finishActivityTitle),
+        content: Text(l10n.finishActivityBody),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('CONTINUAR NA TRILHA')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(l10n.continueTrailButton)),
           ElevatedButton(
             onPressed: () async {
               Navigator.of(ctx).pop();
-              await context.read<AtividadeProvider>().finalizarAtividade();
+              await context.read<AtividadeProvider>().finalizarAtividade(l10n);
             },
-            child: const Text('FINALIZAR'),
+            child: Text(l10n.finishButton),
           ),
         ],
       ),
     );
-  }
-
-  String _formatarTempo(Duration d) {
-    final h = d.inHours.toString().padLeft(2, '0');
-    final m = (d.inMinutes % 60).toString().padLeft(2, '0');
-    final s = (d.inSeconds % 60).toString().padLeft(2, '0');
-    return '$h:$m:$s';
   }
 
   @override
@@ -106,6 +101,7 @@ class _GravarTabState extends State<GravarTab> {
   }
 
   Widget _buildSemAtividade(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return SafeArea(
       child: Center(
         child: Padding(
@@ -115,21 +111,21 @@ class _GravarTabState extends State<GravarTab> {
             children: [
               const Icon(Icons.hiking, size: 72, color: AppTheme.primaryGreen),
               const SizedBox(height: 20),
-              const Text(
-                'Pronto para gravar sua trilha?',
+              Text(
+                l10n.readyToRecordTitle,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.textDark),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Prepare os dados do percurso para que eles fiquem salvos mesmo sem internet, com os contatos de emergência prontos para acionamento.',
+              Text(
+                l10n.readyToRecordBody,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: AppTheme.textMuted),
+                style: const TextStyle(fontSize: 13, color: AppTheme.textMuted),
               ),
               const SizedBox(height: 28),
               ElevatedButton.icon(
                 icon: const Icon(Icons.play_circle_outline),
-                label: const Text('PREPARAR TRILHA'),
+                label: Text(l10n.prepareTrailButton),
                 onPressed: () {
                   Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PrepararAtividadeScreen()));
                 },
@@ -142,6 +138,7 @@ class _GravarTabState extends State<GravarTab> {
   }
 
   Widget _buildAtividadePreparada(BuildContext context, AtividadeProvider ativProvider, String trilha) {
+    final l10n = AppLocalizations.of(context)!;
     return SafeArea(
       child: Center(
         child: Padding(
@@ -152,13 +149,13 @@ class _GravarTabState extends State<GravarTab> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 decoration: BoxDecoration(color: AppTheme.beige, borderRadius: BorderRadius.circular(12)),
-                child: const Text('ATIVIDADE PREPARADA', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.primaryDark)),
+                child: Text(l10n.activityPrepared, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.primaryDark)),
               ),
               const SizedBox(height: 14),
               Text(trilha, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
               const SizedBox(height: 32),
               GestureDetector(
-                onTap: () => ativProvider.iniciarAtividade(),
+                onTap: () => ativProvider.iniciarAtividade(l10n),
                 child: Container(
                   width: 96,
                   height: 96,
@@ -176,7 +173,7 @@ class _GravarTabState extends State<GravarTab> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text('INICIAR', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryGreen, letterSpacing: 1)),
+              Text(l10n.startLabel, style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryGreen, letterSpacing: 1)),
             ],
           ),
         ),
@@ -185,6 +182,7 @@ class _GravarTabState extends State<GravarTab> {
   }
 
   Widget _buildGravacaoAtiva(BuildContext context, AtividadeProvider ativProvider, int idAtividade) {
+    final l10n = AppLocalizations.of(context)!;
     final pontosProv = context.watch<PontosProvider>();
     final posAtual = ativProvider.posicaoAtual ?? const LatLng(-25.4284, -49.2733);
 
@@ -253,9 +251,9 @@ class _GravarTabState extends State<GravarTab> {
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 10)]),
                   child: Row(
                     children: [
-                      Expanded(child: _statTile(_formatarTempo(ativProvider.tempoDecorrido), 'Tempo')),
+                      const Expanded(child: _CronometroTile()),
                       Container(width: 1, height: 36, color: AppTheme.sand),
-                      Expanded(child: _statTile('${ativProvider.distanciaPercorridaKm.toStringAsFixed(2)} km', 'Distância')),
+                      Expanded(child: _statTile('${ativProvider.distanciaPercorridaKm.toStringAsFixed(2)} km', l10n.distanceLabel)),
                     ],
                   ),
                 ),
@@ -266,7 +264,7 @@ class _GravarTabState extends State<GravarTab> {
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(backgroundColor: Colors.white),
                         icon: const Icon(Icons.flag_outlined),
-                        label: const Text('FINALIZAR'),
+                        label: Text(l10n.finishButton),
                         onPressed: () => _finalizarTrilha(context),
                       ),
                     ),
@@ -307,7 +305,7 @@ class _GravarTabState extends State<GravarTab> {
                   heroTag: 'btnGravarNovoPonto',
                   backgroundColor: Colors.white,
                   foregroundColor: AppTheme.warningOrange,
-                  tooltip: 'Adicionar Ponto Colaborativo',
+                  tooltip: l10n.addCollabPointTooltip,
                   onPressed: () {
                     if (ativProvider.posicaoAtual != null) {
                       showDialog(context: context, builder: (_) => NovoPontoDialog(posicao: ativProvider.posicaoAtual!));
@@ -323,13 +321,56 @@ class _GravarTabState extends State<GravarTab> {
     );
   }
 
-  Widget _statTile(String valor, String label) {
-    return Column(
-      children: [
-        Text(valor, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
-        const SizedBox(height: 2),
-        Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
-      ],
-    );
+}
+
+Widget _statTile(String valor, String label) {
+  return Column(
+    children: [
+      Text(valor, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
+      const SizedBox(height: 2),
+      Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
+    ],
+  );
+}
+
+String _formatarTempo(Duration d) {
+  final h = d.inHours.toString().padLeft(2, '0');
+  final m = (d.inMinutes % 60).toString().padLeft(2, '0');
+  final s = (d.inSeconds % 60).toString().padLeft(2, '0');
+  return '$h:$m:$s';
+}
+
+/// Tile do tempo decorrido da trilha. Tica sozinho a cada segundo (timer próprio)
+/// em vez de depender do AtividadeProvider notificar — antes o cronômetro só
+/// avançava quando chegava um evento de GPS, travando quando o trilheiro ficava
+/// parado ou o GPS demorava para atualizar.
+class _CronometroTile extends StatefulWidget {
+  const _CronometroTile();
+
+  @override
+  State<_CronometroTile> createState() => _CronometroTileState();
+}
+
+class _CronometroTileState extends State<_CronometroTile> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tempo = context.read<AtividadeProvider>().tempoDecorrido;
+    return _statTile(_formatarTempo(tempo), AppLocalizations.of(context)!.timeLabel);
   }
 }

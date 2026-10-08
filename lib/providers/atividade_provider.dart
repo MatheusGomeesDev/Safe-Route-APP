@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import '../core/database/app_database.dart';
 import '../core/network/api_client.dart';
 import '../core/services/gps_service.dart';
+import '../l10n/app_localizations.dart';
 import '../models/atividade_model.dart';
 
 class AtividadeProvider extends ChangeNotifier {
@@ -16,6 +17,7 @@ class AtividadeProvider extends ChangeNotifier {
   String? _erro;
 
   StreamSubscription<Position>? _gpsSubscription;
+  bool _enviandoLocalizacao = false;
 
   AtividadeModel? get atividadeAtiva => _atividadeAtiva;
   List<AtividadeModel> get historico => _historico;
@@ -81,6 +83,7 @@ class AtividadeProvider extends ChangeNotifier {
     int quantidadeParticipantes = 1,
     bool presencaMenores = false,
     String? idadesMenores,
+    required AppLocalizations l10n,
   }) async {
     _carregando = true;
     _erro = null;
@@ -106,13 +109,13 @@ class AtividadeProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } else {
-      _erro = response.mensagemErro ?? 'Erro ao preparar atividade';
+      _erro = response.mensagemErro ?? l10n.errorPreparingActivity;
       notifyListeners();
       return false;
     }
   }
 
-  Future<bool> iniciarAtividade() async {
+  Future<bool> iniciarAtividade(AppLocalizations l10n) async {
     if (_atividadeAtiva == null) return false;
 
     _carregando = true;
@@ -129,13 +132,13 @@ class AtividadeProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } else {
-      _erro = response.mensagemErro ?? 'Erro ao iniciar atividade';
+      _erro = response.mensagemErro ?? l10n.errorStartingActivity;
       notifyListeners();
       return false;
     }
   }
 
-  Future<bool> finalizarAtividade() async {
+  Future<bool> finalizarAtividade(AppLocalizations l10n) async {
     if (_atividadeAtiva == null) return false;
 
     _carregando = true;
@@ -153,7 +156,7 @@ class AtividadeProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } else {
-      _erro = response.mensagemErro ?? 'Erro ao finalizar atividade';
+      _erro = response.mensagemErro ?? l10n.errorFinishingActivity;
       notifyListeners();
       return false;
     }
@@ -172,25 +175,41 @@ class AtividadeProvider extends ChangeNotifier {
           final idAtiv = _atividadeAtiva!.idAtividade;
           final now = DateTime.now();
 
-          // Envio online com fallback para gravação local SQLite offline
-          final response = await ApiClient.post(
-            '/localizacoes',
-            body: {
-              'idAtividade': idAtiv,
-              'latitude': position.latitude,
-              'longitude': position.longitude,
-              'dataHoraRegistro': now.toIso8601String(),
-            },
-          );
-
-          if (!response.sucesso) {
-            // Salva na fila local do SQLite como PENDENTE (RNF04, RNF05)
+          if (_enviandoLocalizacao) {
+            // Já existe um envio em andamento: evita empilhar requisições
+            // concorrentes e grava direto na fila local offline.
             await AppDatabase.instance.inserirLocalizacaoPendente(
               idAtiv,
               position.latitude,
               position.longitude,
               now,
             );
+          } else {
+            _enviandoLocalizacao = true;
+            try {
+              // Envio online com fallback para gravação local SQLite offline
+              final response = await ApiClient.post(
+                '/localizacoes',
+                body: {
+                  'idAtividade': idAtiv,
+                  'latitude': position.latitude,
+                  'longitude': position.longitude,
+                  'dataHoraRegistro': now.toIso8601String(),
+                },
+              );
+
+              if (!response.sucesso) {
+                // Salva na fila local do SQLite como PENDENTE (RNF04, RNF05)
+                await AppDatabase.instance.inserirLocalizacaoPendente(
+                  idAtiv,
+                  position.latitude,
+                  position.longitude,
+                  now,
+                );
+              }
+            } finally {
+              _enviandoLocalizacao = false;
+            }
           }
         }
       }, onError: (err) {

@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/ponto_visual.dart';
+import '../../l10n/app_localizations.dart';
 import '../../providers/atividade_provider.dart';
 import '../../providers/ocorrencia_provider.dart';
 import '../../providers/pontos_provider.dart';
@@ -35,30 +36,29 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
   }
 
   void _confirmarSos(BuildContext context, int idAtividade) {
+    final l10n = AppLocalizations.of(context)!;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: AppTheme.sosRed, size: 28),
-            SizedBox(width: 8),
-            Text('Acionar SOS?'),
+            const Icon(Icons.warning_amber_rounded, color: AppTheme.sosRed, size: 28),
+            const SizedBox(width: 8),
+            Text(l10n.sosConfirmTitle),
           ],
         ),
-        content: const Text(
-          'Suas coordenadas GPS atuais serão confirmadas e enviadas para a central de resgate.\n\nSem internet, o alerta fica como pendente e é sincronizado automaticamente assim que a conexão voltar.',
-        ),
+        content: Text(l10n.sosConfirmBody2),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('CANCELAR'),
+            child: Text(l10n.cancelButton),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppTheme.sosRed),
             onPressed: () async {
               Navigator.of(ctx).pop();
               final ocorrencia = context.read<OcorrenciaProvider>();
-              await ocorrencia.acionarSos(idAtividade: idAtividade);
+              await ocorrencia.acionarSos(idAtividade: idAtividade, l10n: l10n);
 
               if (mounted) {
                 showDialog(
@@ -66,8 +66,8 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
                   builder: (_) => AlertDialog(
                     title: Text(
                       ocorrencia.statusEnvioSos == 'PENDENTE'
-                          ? 'Alerta Salvo Offline'
-                          : 'SOS Enviado com Sucesso!',
+                          ? l10n.alertSavedOfflineTitle
+                          : l10n.sosSentSuccessTitle,
                       style: TextStyle(
                         color: ocorrencia.statusEnvioSos == 'PENDENTE'
                             ? AppTheme.warningOrange
@@ -78,14 +78,14 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.of(context).pop(),
-                        child: const Text('ENTENDIDO'),
+                        child: Text(l10n.understoodButton),
                       ),
                     ],
                   ),
                 );
               }
             },
-            child: const Text('CONFIRMAR SOS'),
+            child: Text(l10n.confirmSosButton),
           ),
         ],
       ),
@@ -93,25 +93,26 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
   }
 
   void _finalizarTrilha(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Finalizar Atividade?'),
-        content: const Text('Deseja concluir a gravação do seu percurso? A atividade será finalizada.'),
+        title: Text(l10n.finishActivityTitle),
+        content: Text(l10n.finishActivityBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('CONTINUAR NA TRILHA'),
+            child: Text(l10n.continueTrailButton),
           ),
           ElevatedButton(
             onPressed: () async {
               Navigator.of(ctx).pop();
-              final ok = await context.read<AtividadeProvider>().finalizarAtividade();
+              final ok = await context.read<AtividadeProvider>().finalizarAtividade(l10n);
               if (ok && mounted) {
                 Navigator.of(context).pop();
               }
             },
-            child: const Text('FINALIZAR'),
+            child: Text(l10n.finishButton),
           ),
         ],
       ),
@@ -120,17 +121,17 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final ativ = context.watch<AtividadeProvider>();
-    final pontosProv = context.watch<PontosProvider>();
     final posAtual = ativ.posicaoAtual ?? const LatLng(-25.4284, -49.2733); // Curitiba padrão se GPS iniciando
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(ativ.atividadeAtiva?.trilhaRegiao ?? 'Navegação na Trilha'),
+        title: Text(ativ.atividadeAtiva?.trilhaRegiao ?? l10n.navigationOnTrailTitle),
         actions: [
           IconButton(
             icon: const Icon(Icons.flag_outlined),
-            tooltip: 'Finalizar Trilha',
+            tooltip: l10n.finishTrailTooltip,
             onPressed: () => _finalizarTrilha(context),
           ),
         ],
@@ -161,39 +162,10 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
                   ],
                 ),
 
-              // Marcadores de Pontos Colaborativos (RF06)
-              MarkerLayer(
-                markers: pontosProv.pontos.map((p) {
-                  final visual = PontoVisual.de(p.tipoPonto);
-                  final icon = visual.icon;
-                  final cor = visual.cor;
-
-                  return Marker(
-                    point: LatLng(p.latitude, p.longitude),
-                    width: 36,
-                    height: 36,
-                    child: GestureDetector(
-                      onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('${p.tipoPontoDescricao ?? p.tipoPonto}: ${p.descricao ?? "Sem detalhes"}'),
-                          ),
-                        );
-                      },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 4),
-                          ],
-                        ),
-                        child: Icon(icon, color: cor, size: 22),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
+              // Marcadores de Pontos Colaborativos (RF06) — widget próprio: escuta só o
+              // PontosProvider, então não recria os markers a cada tick de GPS (que só
+              // notifica o AtividadeProvider).
+              const _PontosColaborativosLayer(),
 
               // Marcador da Posição Atual do Trilheiro
               if (ativ.posicaoAtual != null)
@@ -243,10 +215,10 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
                   children: [
                     const Icon(Icons.navigation_outlined, color: Colors.black87),
                     const SizedBox(width: 8),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Recurso de retorno ativo: siga a linha verde traçada pelo seu percurso de ida. (Aviso: auxílio de orientação, não garante a segurança do caminho).',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                        l10n.returnBannerText,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
                       ),
                     ),
                     IconButton(
@@ -276,7 +248,7 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
                   heroTag: 'btnRetorno',
                   backgroundColor: Colors.white,
                   foregroundColor: Colors.blue.shade700,
-                  tooltip: 'Auxílio de Retorno',
+                  tooltip: l10n.returnAssistTooltip,
                   onPressed: () {
                     setState(() => _mostrarAvisoRetorno = !_mostrarAvisoRetorno);
                   },
@@ -287,7 +259,7 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
                   heroTag: 'btnNovoPonto',
                   backgroundColor: Colors.white,
                   foregroundColor: AppTheme.warningOrange,
-                  tooltip: 'Adicionar Ponto Colaborativo',
+                  tooltip: l10n.addCollabPointTooltip,
                   onPressed: () {
                     if (ativ.posicaoAtual != null) {
                       showDialog(
@@ -296,7 +268,7 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
                       );
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Aguardando sinal GPS para registrar ponto')),
+                        SnackBar(content: Text(l10n.waitingGpsSignal)),
                       );
                     }
                   },
@@ -319,9 +291,9 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
                 elevation: 6,
               ),
               icon: const Icon(Icons.sos, size: 28, color: Colors.white),
-              label: const Text(
-                'ACIONAR SOS / EMERGÊNCIA',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 1),
+              label: Text(
+                l10n.triggerSosButton,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 1),
               ),
               onPressed: () {
                 if (ativ.atividadeAtiva != null) {
@@ -332,6 +304,51 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Camada dos marcadores de Pontos Colaborativos (RF06), isolada em widget próprio
+/// para só reconstruir quando o [PontosProvider] notifica — não a cada tick de GPS.
+class _PontosColaborativosLayer extends StatelessWidget {
+  const _PontosColaborativosLayer();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final pontosProv = context.watch<PontosProvider>();
+
+    return MarkerLayer(
+      markers: pontosProv.pontos.map((p) {
+        final visual = PontoVisual.de(p.tipoPonto);
+        final icon = visual.icon;
+        final cor = visual.cor;
+
+        return Marker(
+          point: LatLng(p.latitude, p.longitude),
+          width: 36,
+          height: 36,
+          child: GestureDetector(
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(l10n.pointDetailsSnackbar(p.tipoPontoDescricao ?? p.tipoPonto, p.descricao ?? l10n.noDetailsFallback)),
+                ),
+              );
+            },
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 4),
+                ],
+              ),
+              child: Icon(icon, color: cor, size: 22),
+            ),
+          ),
+        );
+      }).toList(),
     );
   }
 }

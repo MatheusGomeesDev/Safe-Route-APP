@@ -18,6 +18,8 @@ class ApiResponse {
 }
 
 class ApiClient {
+  static final http.Client _client = http.Client();
+
   static Map<String, String> _buildHeaders() {
     final headers = <String, String>{
       'Content-Type': 'application/json',
@@ -33,7 +35,7 @@ class ApiClient {
   static Future<ApiResponse> get(String endpoint) async {
     try {
       final url = Uri.parse('${AppConstants.baseUrl}$endpoint');
-      final response = await http.get(url, headers: _buildHeaders());
+      final response = await _client.get(url, headers: _buildHeaders());
       return _processResponse(response);
     } catch (e) {
       return ApiResponse(
@@ -47,7 +49,7 @@ class ApiClient {
   static Future<ApiResponse> post(String endpoint, {Map<String, dynamic>? body}) async {
     try {
       final url = Uri.parse('${AppConstants.baseUrl}$endpoint');
-      final response = await http.post(
+      final response = await _client.post(
         url,
         headers: _buildHeaders(),
         body: body != null ? jsonEncode(body) : null,
@@ -65,7 +67,7 @@ class ApiClient {
   static Future<ApiResponse> put(String endpoint, {Map<String, dynamic>? body}) async {
     try {
       final url = Uri.parse('${AppConstants.baseUrl}$endpoint');
-      final response = await http.put(
+      final response = await _client.put(
         url,
         headers: _buildHeaders(),
         body: body != null ? jsonEncode(body) : null,
@@ -83,7 +85,7 @@ class ApiClient {
   static Future<ApiResponse> delete(String endpoint) async {
     try {
       final url = Uri.parse('${AppConstants.baseUrl}$endpoint');
-      final response = await http.delete(url, headers: _buildHeaders());
+      final response = await _client.delete(url, headers: _buildHeaders());
       return _processResponse(response);
     } catch (e) {
       return ApiResponse(
