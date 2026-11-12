@@ -25,8 +25,10 @@ class ClimaDiario {
   static const _codigosNublado = {1, 2, 3, 45, 48};
 
   CondicaoClima get condicao {
-    if (chanceChuva >= 50 || _codigosChuva.contains(codigoTempo)) return CondicaoClima.chuvoso;
-    if (_codigosNublado.contains(codigoTempo)) return CondicaoClima.nublado;
+    if (chanceChuva >= 50) return CondicaoClima.chuvoso;
+    if (_codigosChuva.contains(codigoTempo) || _codigosNublado.contains(codigoTempo)) {
+      return CondicaoClima.nublado;
+    }
     return CondicaoClima.ensolarado;
   }
 
