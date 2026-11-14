@@ -255,6 +255,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: proximoStatus == 'ENCE' ? Colors.black87 : AppTheme.darkBlue,
+              foregroundColor: Colors.white,
             ),
             onPressed: () async {
               Navigator.of(ctx).pop();
@@ -281,6 +282,8 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
         appBar: AppBar(
           title: Text(l10n.occurrenceDetailsTitle),
           backgroundColor: AppTheme.darkBlue,
+          foregroundColor: Colors.white,
+          titleTextStyle: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600),
         ),
         body: const Center(child: CircularProgressIndicator(color: AppTheme.darkBlue)),
       );
@@ -291,6 +294,8 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
         appBar: AppBar(
           title: Text(l10n.occurrenceDetailsTitle),
           backgroundColor: AppTheme.darkBlue,
+          foregroundColor: Colors.white,
+          titleTextStyle: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600),
         ),
         body: Center(
           child: Padding(
@@ -333,6 +338,8 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
       appBar: AppBar(
         title: Text('${l10n.occurrenceNumber(oc.idOcorrencia)} - ${oc.statusOcorrenciaDescricaoLocalizada(l10n)}'),
         backgroundColor: AppTheme.darkBlue,
+        foregroundColor: Colors.white,
+        titleTextStyle: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -358,6 +365,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppTheme.darkBlue,
+                              foregroundColor: Colors.white,
                               minimumSize: const Size(120, 36),
                             ),
                             icon: const Icon(Icons.arrow_forward, size: 16),
