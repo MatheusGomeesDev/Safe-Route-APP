@@ -156,6 +156,8 @@
   "languagePortuguese": "Português",
   "languageEnglish": "Inglês",
   "languageSpanish": "Espanhol",
+  "quickSettingsTooltip": "Idioma e tema",
+  "quickSettingsTitle": "Idioma e tema",
 
   "occurrenceDetailsTitle": "Detalhes da Ocorrência",
   "loadErrorFallback": "Não foi possível carregar os dados da ocorrência #{id}",

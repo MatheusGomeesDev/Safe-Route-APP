@@ -156,6 +156,8 @@
   "languagePortuguese": "Portuguese",
   "languageEnglish": "English",
   "languageSpanish": "Spanish",
+  "quickSettingsTooltip": "Language and theme",
+  "quickSettingsTitle": "Language and theme",
 
   "occurrenceDetailsTitle": "Occurrence Details",
   "loadErrorFallback": "Could not load data for occurrence #{id}",

@@ -8,6 +8,7 @@ import '../../../providers/ocorrencia_provider.dart';
 import '../../trilheiro/contatos_screen.dart';
 import '../../trilheiro/mapa_trilha_screen.dart';
 import '../../trilheiro/preparar_atividade_screen.dart';
+import '../widgets/quick_settings_sheet.dart';
 
 class InicioTab extends StatefulWidget {
   const InicioTab({super.key});
@@ -121,6 +122,11 @@ class _InicioTabState extends State<InicioTab> {
                         ),
                       ],
                     ),
+                  ),
+                  IconButton(
+                    icon: Icon(Icons.tune, color: scheme.onSurfaceVariant),
+                    tooltip: l10n.quickSettingsTooltip,
+                    onPressed: () => mostrarAjustesRapidos(context),
                   ),
                 ],
               ),

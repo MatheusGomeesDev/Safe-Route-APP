@@ -898,6 +898,18 @@ abstract class AppLocalizations {
   /// **'Espanhol'**
   String get languageSpanish;
 
+  /// No description provided for @quickSettingsTooltip.
+  ///
+  /// In pt, this message translates to:
+  /// **'Idioma e tema'**
+  String get quickSettingsTooltip;
+
+  /// No description provided for @quickSettingsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Idioma e tema'**
+  String get quickSettingsTitle;
+
   /// No description provided for @occurrenceDetailsTitle.
   ///
   /// In pt, this message translates to:
