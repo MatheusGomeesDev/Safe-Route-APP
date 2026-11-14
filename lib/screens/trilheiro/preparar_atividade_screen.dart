@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
+import '../../core/services/gps_service.dart';
+import '../../core/services/offline_tile_service.dart';
 import '../../core/services/weather_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
@@ -32,6 +35,9 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
   ClimaDiario? _climaInfo;
   bool _consultandoClima = false;
   Timer? _climaDebounce;
+
+  bool _baixandoMapaOffline = false;
+  double _progressoMapaOffline = 0;
 
   @override
   void initState() {
@@ -82,6 +88,45 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
     });
   }
 
+  /// Pré-baixa os tiles de mapa ao redor da trilha/região informada (ou da
+  /// posição GPS atual, se o texto não puder ser geocodificado), para que o
+  /// mapa continue utilizável sem internet durante a atividade (RNF04).
+  ///
+  /// É melhor-esforço: uma falha aqui nunca impede o preparo da atividade,
+  /// que já foi salvo no backend/local antes desta chamada.
+  Future<void> _baixarMapaOffline() async {
+    setState(() {
+      _baixandoMapaOffline = true;
+      _progressoMapaOffline = 0;
+    });
+
+    try {
+      var centro = await WeatherService.resolverCoordenadas(_trilhaController.text);
+      if (centro == null) {
+        final posicao = await GpsService.obterPosicaoAtual();
+        if (posicao != null) {
+          centro = LatLng(posicao.latitude, posicao.longitude);
+        }
+      }
+
+      if (centro != null) {
+        await OfflineTileService.baixarRegiao(
+          centro: centro,
+          onProgress: (baixados, total) {
+            if (mounted && total > 0) {
+              setState(() => _progressoMapaOffline = baixados / total);
+            }
+          },
+        );
+      }
+    } catch (_) {
+      // melhor-esforço: sem mapa offline agora, o trilheiro ainda poderá
+      // usar o mapa online normalmente enquanto tiver sinal.
+    } finally {
+      if (mounted) setState(() => _baixandoMapaOffline = false);
+    }
+  }
+
   Future<void> _salvarAtividade() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -98,6 +143,8 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
     );
 
     if (sucesso && mounted) {
+      await _baixarMapaOffline();
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(AppLocalizations.of(context)!.activityPreparedSuccess),
@@ -311,16 +358,29 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
               ],
 
               const SizedBox(height: 28),
+              if (_baixandoMapaOffline) ...[
+                LinearProgressIndicator(
+                  value: _progressoMapaOffline > 0 ? _progressoMapaOffline : null,
+                  color: scheme.primary,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.offlineMapDownloading((_progressoMapaOffline * 100).round()),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 12),
+              ],
               ElevatedButton.icon(
                 icon: const Icon(Icons.cloud_download_outlined),
-                label: ativ.carregando
+                label: (ativ.carregando || _baixandoMapaOffline)
                     ? SizedBox(
                         height: 20,
                         width: 20,
                         child: CircularProgressIndicator(color: scheme.onPrimary, strokeWidth: 2),
                       )
                     : Text(l10n.saveAndDownloadMapButton),
-                onPressed: ativ.carregando ? null : _salvarAtividade,
+                onPressed: (ativ.carregando || _baixandoMapaOffline) ? null : _salvarAtividade,
               ),
             ],
           ),

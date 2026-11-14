@@ -723,6 +723,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Activity prepared successfully! Data saved for offline use.';
 
   @override
+  String offlineMapDownloading(int percent) {
+    return 'Downloading offline map... $percent%';
+  }
+
+  @override
   String get weatherSectionTitle => 'Weather Forecast';
 
   @override

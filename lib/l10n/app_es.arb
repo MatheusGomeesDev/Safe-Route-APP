@@ -250,6 +250,8 @@
   "minorsPresentQuestion": "¿Presencia de Menores de Edad?",
   "minorsAgesLabel": "Edades de los Menores (ej: 10, 14 años)",
   "saveAndDownloadMapButton": "GUARDAR Y DESCARGAR MAPA SIN CONEXIÓN",
+  "offlineMapDownloading": "Descargando mapa sin conexión... {percent}%",
+  "@offlineMapDownloading": { "placeholders": { "percent": { "type": "int" } } },
   "activityPreparedSuccess": "¡Actividad preparada con éxito! Datos guardados para uso sin conexión.",
 
   "weatherSectionTitle": "Previsión del Tiempo",

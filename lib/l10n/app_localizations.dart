@@ -1348,6 +1348,12 @@ abstract class AppLocalizations {
   /// **'Atividade preparada com sucesso! Dados salvos para uso offline.'**
   String get activityPreparedSuccess;
 
+  /// No description provided for @offlineMapDownloading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Baixando mapa offline... {percent}%'**
+  String offlineMapDownloading(int percent);
+
   /// No description provided for @weatherSectionTitle.
   ///
   /// In pt, this message translates to:

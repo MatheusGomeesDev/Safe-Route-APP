@@ -251,6 +251,8 @@
   "minorsAgesLabel": "Idades dos Menores (ex: 10, 14 anos)",
   "saveAndDownloadMapButton": "SALVAR E BAIXAR MAPA OFFLINE",
   "activityPreparedSuccess": "Atividade preparada com sucesso! Dados salvos para uso offline.",
+  "offlineMapDownloading": "Baixando mapa offline... {percent}%",
+  "@offlineMapDownloading": { "placeholders": { "percent": { "type": "int" } } },
 
   "weatherSectionTitle": "Previsão do Tempo",
   "weatherLocationLabel": "Local: {place}",

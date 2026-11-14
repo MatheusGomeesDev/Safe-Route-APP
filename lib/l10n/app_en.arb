@@ -250,6 +250,8 @@
   "minorsPresentQuestion": "Presence of Minors?",
   "minorsAgesLabel": "Ages of Minors (e.g.: 10, 14 years)",
   "saveAndDownloadMapButton": "SAVE AND DOWNLOAD OFFLINE MAP",
+  "offlineMapDownloading": "Downloading offline map... {percent}%",
+  "@offlineMapDownloading": { "placeholders": { "percent": { "type": "int" } } },
   "activityPreparedSuccess": "Activity prepared successfully! Data saved for offline use.",
 
   "weatherSectionTitle": "Weather Forecast",

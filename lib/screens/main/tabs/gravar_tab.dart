@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
+import '../../../core/services/offline_tile_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/ponto_visual.dart';
 import '../../../l10n/app_localizations.dart';
@@ -200,6 +201,7 @@ class _GravarTabState extends State<GravarTab> {
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'com.saferoute.app',
+                tileProvider: OfflineTileService.tileProvider(),
               ),
               if (ativProvider.rotaGpsAtual.isNotEmpty)
                 PolylineLayer(
