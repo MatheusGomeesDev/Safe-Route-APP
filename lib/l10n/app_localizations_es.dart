@@ -729,6 +729,11 @@ class AppLocalizationsEs extends AppLocalizations {
       '¡Actividad preparada con éxito! Datos guardados para uso sin conexión.';
 
   @override
+  String offlineMapDownloading(int percent) {
+    return 'Descargando mapa sin conexión... $percent%';
+  }
+
+  @override
   String get weatherSectionTitle => 'Previsión del Tiempo';
 
   @override

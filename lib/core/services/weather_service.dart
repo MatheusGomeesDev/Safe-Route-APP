@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:latlong2/latlong.dart';
 import '../../models/clima_model.dart';
 import 'gps_service.dart';
 
@@ -64,6 +65,17 @@ class WeatherService {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Geocodifica [nomeOuRegiao] e retorna sua coordenada central, ou null se
+  /// o texto for curto demais ou não houver resultado. Reaproveitado pelo
+  /// download de mapa offline, que precisa do mesmo centro usado no clima.
+  static Future<LatLng?> resolverCoordenadas(String nomeOuRegiao) async {
+    final nome = nomeOuRegiao.trim();
+    if (nome.length < 3) return null;
+    final geo = await _geocodificar(nome);
+    if (geo == null) return null;
+    return LatLng(geo['lat'] as double, geo['lon'] as double);
   }
 
   static Future<Map<String, dynamic>?> _geocodificar(String nome) async {
