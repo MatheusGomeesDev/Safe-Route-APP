@@ -27,12 +27,13 @@ class _InicioTabState extends State<InicioTab> {
 
   void _confirmarSos(BuildContext context, int idAtividade) {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.warning_amber_rounded, color: AppTheme.sosRed, size: 28),
+            Icon(Icons.warning_amber_rounded, color: scheme.error, size: 28),
             const SizedBox(width: 8),
             Text(l10n.sosConfirmTitle),
           ],
@@ -44,7 +45,7 @@ class _InicioTabState extends State<InicioTab> {
             child: Text(l10n.cancelButton),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.sosRed),
+            style: ElevatedButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError),
             onPressed: () async {
               Navigator.of(ctx).pop();
               final ocorrencia = context.read<OcorrenciaProvider>();
@@ -57,7 +58,7 @@ class _InicioTabState extends State<InicioTab> {
                   title: Text(
                     ocorrencia.statusEnvioSos == 'PENDENTE' ? l10n.alertSavedLocallyTitle : l10n.sosSentTitle,
                     style: TextStyle(
-                      color: ocorrencia.statusEnvioSos == 'PENDENTE' ? AppTheme.warningOrange : AppTheme.primaryGreen,
+                      color: ocorrencia.statusEnvioSos == 'PENDENTE' ? AppTheme.warningOrange : scheme.primary,
                     ),
                   ),
                   content: Text(ocorrencia.mensagemRetorno ?? ''),
@@ -80,6 +81,7 @@ class _InicioTabState extends State<InicioTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     final auth = context.watch<AuthProvider>();
     final ativProvider = context.watch<AtividadeProvider>();
     final ativ = ativProvider.atividadeAtiva;
@@ -98,10 +100,10 @@ class _InicioTabState extends State<InicioTab> {
                 children: [
                   CircleAvatar(
                     radius: 26,
-                    backgroundColor: AppTheme.lightGreen,
+                    backgroundColor: scheme.primaryContainer,
                     child: Text(
                       auth.usuarioLogado?.nome.isNotEmpty == true ? auth.usuarioLogado!.nome[0].toUpperCase() : 'T',
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppTheme.primaryGreen),
+                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: scheme.onPrimaryContainer),
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -111,11 +113,11 @@ class _InicioTabState extends State<InicioTab> {
                       children: [
                         Text(
                           l10n.greeting(auth.usuarioLogado?.nome ?? l10n.profileTrilheiro),
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: scheme.onSurface),
                         ),
                         Text(
                           l10n.readyForAdventure,
-                          style: const TextStyle(fontSize: 13, color: AppTheme.textMuted),
+                          style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
                         ),
                       ],
                     ),
@@ -141,13 +143,13 @@ class _InicioTabState extends State<InicioTab> {
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
-                                color: ativ.estaEmAndamento ? AppTheme.primaryGreen : AppTheme.warningOrange,
+                                color: ativ.estaEmAndamento ? scheme.primary : AppTheme.warningOrange,
                               ),
                             ),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: ativ.estaEmAndamento ? AppTheme.lightGreen : Colors.orange.shade50,
+                                color: ativ.estaEmAndamento ? scheme.primaryContainer : Colors.orange.shade50,
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
@@ -155,7 +157,7 @@ class _InicioTabState extends State<InicioTab> {
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
-                                  color: ativ.estaEmAndamento ? AppTheme.primaryGreen : Colors.orange.shade800,
+                                  color: ativ.estaEmAndamento ? scheme.onPrimaryContainer : Colors.orange.shade800,
                                 ),
                               ),
                             ),
@@ -164,16 +166,16 @@ class _InicioTabState extends State<InicioTab> {
                         const SizedBox(height: 12),
                         Text(
                           ativ.trilhaRegiao,
-                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: scheme.onSurface),
                         ),
                         const SizedBox(height: 6),
                         Row(
                           children: [
-                            const Icon(Icons.people_outline, size: 16, color: AppTheme.textMuted),
+                            Icon(Icons.people_outline, size: 16, color: scheme.onSurfaceVariant),
                             const SizedBox(width: 4),
                             Text(l10n.participantsCount(ativ.quantidadeParticipantes)),
                             const SizedBox(width: 16),
-                            const Icon(Icons.timer_outlined, size: 16, color: AppTheme.textMuted),
+                            Icon(Icons.timer_outlined, size: 16, color: scheme.onSurfaceVariant),
                             const SizedBox(width: 4),
                             Text(l10n.forecastLabel('${ativ.previsaoRetorno.hour.toString().padLeft(2, "0")}:${ativ.previsaoRetorno.minute.toString().padLeft(2, "0")}')),
                           ],
@@ -211,7 +213,7 @@ class _InicioTabState extends State<InicioTab> {
                               Expanded(
                                 flex: 1,
                                 child: OutlinedButton(
-                                  style: OutlinedButton.styleFrom(foregroundColor: AppTheme.sosRed, side: const BorderSide(color: AppTheme.sosRed)),
+                                  style: OutlinedButton.styleFrom(foregroundColor: scheme.error, side: BorderSide(color: scheme.error)),
                                   onPressed: () => _confirmarSos(context, ativ.idAtividade),
                                   child: const Text('SOS'),
                                 ),
@@ -231,7 +233,7 @@ class _InicioTabState extends State<InicioTab> {
                     padding: const EdgeInsets.all(20),
                     child: Column(
                       children: [
-                        const Icon(Icons.terrain, size: 50, color: AppTheme.primaryGreen),
+                        Icon(Icons.terrain, size: 50, color: scheme.primary),
                         const SizedBox(height: 12),
                         Text(
                           l10n.noActivityInProgress,
@@ -241,7 +243,7 @@ class _InicioTabState extends State<InicioTab> {
                         Text(
                           l10n.prepareTrailHint,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 13, color: AppTheme.textMuted),
+                          style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
                         ),
                         const SizedBox(height: 16),
                         ElevatedButton.icon(
@@ -260,10 +262,11 @@ class _InicioTabState extends State<InicioTab> {
               ],
 
               const SizedBox(height: 24),
-              Text(l10n.quickAccessTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
+              Text(l10n.quickAccessTitle, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: scheme.onSurface)),
               const SizedBox(height: 12),
 
               _buildMenuCard(
+                scheme: scheme,
                 icon: Icons.contact_phone_outlined,
                 titulo: l10n.emergencyContactsTitle,
                 subtitulo: l10n.emergencyContactsSubtitle,
@@ -273,14 +276,14 @@ class _InicioTabState extends State<InicioTab> {
               ),
 
               const SizedBox(height: 24),
-              Text(l10n.historyTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
+              Text(l10n.historyTitle, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: scheme.onSurface)),
               const SizedBox(height: 12),
 
               if (ativProvider.historico.isEmpty) ...[
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 20),
                   child: Center(
-                    child: Text(l10n.noFinishedActivities, style: const TextStyle(color: AppTheme.textMuted)),
+                    child: Text(l10n.noFinishedActivities, style: TextStyle(color: scheme.onSurfaceVariant)),
                   ),
                 ),
               ] else ...[
@@ -288,9 +291,9 @@ class _InicioTabState extends State<InicioTab> {
                   Card(
                     margin: const EdgeInsets.only(bottom: 10),
                     child: ListTile(
-                      leading: const CircleAvatar(
-                        backgroundColor: AppTheme.lightGreen,
-                        child: Icon(Icons.hiking, color: AppTheme.primaryGreen),
+                      leading: CircleAvatar(
+                        backgroundColor: scheme.primaryContainer,
+                        child: Icon(Icons.hiking, color: scheme.onPrimaryContainer),
                       ),
                       title: Text(h.trilhaRegiao, style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: Text(l10n.historyDateStatus(
@@ -309,6 +312,7 @@ class _InicioTabState extends State<InicioTab> {
   }
 
   Widget _buildMenuCard({
+    required ColorScheme scheme,
     required IconData icon,
     required String titulo,
     required String subtitulo,
@@ -322,7 +326,7 @@ class _InicioTabState extends State<InicioTab> {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              Icon(icon, color: AppTheme.primaryGreen, size: 28),
+              Icon(icon, color: scheme.primary, size: 28),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -330,11 +334,11 @@ class _InicioTabState extends State<InicioTab> {
                   children: [
                     Text(titulo, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                     const SizedBox(height: 2),
-                    Text(subtitulo, style: const TextStyle(fontSize: 11, color: AppTheme.textMuted)),
+                    Text(subtitulo, style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: AppTheme.textMuted),
+              Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
             ],
           ),
         ),

@@ -850,6 +850,24 @@ abstract class AppLocalizations {
   /// **'SAIR DA CONTA'**
   String get logoutButton;
 
+  /// No description provided for @darkModeTileLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo escuro'**
+  String get darkModeTileLabel;
+
+  /// No description provided for @darkModeEnabledLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ativado'**
+  String get darkModeEnabledLabel;
+
+  /// No description provided for @darkModeDisabledLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desativado'**
+  String get darkModeDisabledLabel;
+
   /// No description provided for @languageTileLabel.
   ///
   /// In pt, this message translates to:

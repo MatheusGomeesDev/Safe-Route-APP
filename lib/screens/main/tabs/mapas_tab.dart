@@ -54,6 +54,7 @@ class _MapasTabState extends State<MapasTab> {
 
   void _mostrarDetalhesPonto(PontoColaborativoModel p) {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
@@ -72,17 +73,17 @@ class _MapasTabState extends State<MapasTab> {
                   Expanded(
                     child: Text(
                       p.tipoPontoDescricao ?? p.tipoPonto,
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: scheme.onSurface),
                     ),
                   ),
                 ],
               ),
               if (p.descricao != null && p.descricao!.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text(p.descricao!, style: const TextStyle(fontSize: 14, color: AppTheme.textDark)),
+                Text(p.descricao!, style: TextStyle(fontSize: 14, color: scheme.onSurface)),
               ],
               const SizedBox(height: 10),
-              Text(l10n.registeredByLabel(p.nomeUsuario ?? l10n.anonymousFallback), style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
+              Text(l10n.registeredByLabel(p.nomeUsuario ?? l10n.anonymousFallback), style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
             ],
           ),
         );

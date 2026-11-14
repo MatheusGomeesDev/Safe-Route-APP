@@ -442,6 +442,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get logoutButton => 'CERRAR SESIÓN';
 
   @override
+  String get darkModeTileLabel => 'Modo oscuro';
+
+  @override
+  String get darkModeEnabledLabel => 'Activado';
+
+  @override
+  String get darkModeDisabledLabel => 'Desactivado';
+
+  @override
   String get languageTileLabel => 'Idioma';
 
   @override

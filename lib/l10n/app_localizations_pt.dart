@@ -439,6 +439,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get logoutButton => 'SAIR DA CONTA';
 
   @override
+  String get darkModeTileLabel => 'Modo escuro';
+
+  @override
+  String get darkModeEnabledLabel => 'Ativado';
+
+  @override
+  String get darkModeDisabledLabel => 'Desativado';
+
+  @override
   String get languageTileLabel => 'Idioma';
 
   @override

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/auth_provider.dart';
 import '../main/main_shell_screen.dart';
@@ -44,7 +43,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(authProvider.erro!),
-          backgroundColor: AppTheme.sosRed,
+          backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
     }
@@ -54,6 +53,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       body: SafeArea(
@@ -66,19 +66,19 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.explore,
                     size: 80,
-                    color: AppTheme.primaryGreen,
+                    color: scheme.primary,
                   ),
                   const SizedBox(height: 16),
                   Text(
                     l10n.appTitle,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.primaryGreen,
+                      color: scheme.primary,
                       letterSpacing: 1.2,
                     ),
                   ),
@@ -86,9 +86,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   Text(
                     l10n.loginTagline,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
-                      color: Colors.grey,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 36),
@@ -97,7 +97,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     keyboardType: TextInputType.emailAddress,
                     decoration: InputDecoration(
                       labelText: l10n.emailLabel,
-                      prefixIcon: const Icon(Icons.email_outlined, color: AppTheme.primaryGreen),
+                      prefixIcon: Icon(Icons.email_outlined, color: scheme.primary),
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
@@ -115,11 +115,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     obscureText: _obscurePassword,
                     decoration: InputDecoration(
                       labelText: l10n.passwordLabel,
-                      prefixIcon: const Icon(Icons.lock_outline, color: AppTheme.primaryGreen),
+                      prefixIcon: Icon(Icons.lock_outline, color: scheme.primary),
                       suffixIcon: IconButton(
                         icon: Icon(
                           _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                          color: Colors.grey,
+                          color: scheme.onSurfaceVariant,
                         ),
                         onPressed: () {
                           setState(() {
@@ -142,10 +142,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   ElevatedButton(
                     onPressed: auth.carregando ? null : _fazerLogin,
                     child: auth.carregando
-                        ? const SizedBox(
+                        ? SizedBox(
                             height: 24,
                             width: 24,
-                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                            child: CircularProgressIndicator(color: scheme.onPrimary, strokeWidth: 2),
                           )
                         : Text(l10n.loginButton),
                   ),

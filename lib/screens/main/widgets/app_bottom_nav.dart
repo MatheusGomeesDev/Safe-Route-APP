@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 
 class AppBottomNavItem {
@@ -33,13 +32,14 @@ class AppBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     final items = _buildItems(l10n);
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
         boxShadow: [
-          BoxShadow(color: Colors.black12, blurRadius: 12, offset: Offset(0, -2)),
+          BoxShadow(color: scheme.shadow.withValues(alpha: 0.08), blurRadius: 12, offset: const Offset(0, -2)),
         ],
       ),
       child: SafeArea(
@@ -54,8 +54,8 @@ class AppBottomNav extends StatelessWidget {
                 child: InkWell(
                   onTap: () => onTap(i),
                   child: isGravar
-                      ? _buildItemGravar(isAtivo, l10n.navGravar)
-                      : _buildItem(items[i], isAtivo),
+                      ? _buildItemGravar(scheme, isAtivo, l10n.navGravar)
+                      : _buildItem(scheme, items[i], isAtivo),
                 ),
               );
             }),
@@ -65,15 +65,15 @@ class AppBottomNav extends StatelessWidget {
     );
   }
 
-  Widget _buildItem(AppBottomNavItem item, bool isAtivo) {
-    final cor = isAtivo ? AppTheme.primaryGreen : AppTheme.textMuted;
+  Widget _buildItem(ColorScheme scheme, AppBottomNavItem item, bool isAtivo) {
+    final cor = isAtivo ? scheme.primary : scheme.onSurfaceVariant;
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           decoration: BoxDecoration(
-            color: isAtivo ? AppTheme.lightGreen : Colors.transparent,
+            color: isAtivo ? scheme.primaryContainer : Colors.transparent,
             borderRadius: BorderRadius.circular(16),
           ),
           child: Icon(isAtivo ? item.activeIcon : item.icon, color: cor, size: 24),
@@ -87,7 +87,7 @@ class AppBottomNav extends StatelessWidget {
     );
   }
 
-  Widget _buildItemGravar(bool isAtivo, String label) {
+  Widget _buildItemGravar(ColorScheme scheme, bool isAtivo, String label) {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -95,18 +95,18 @@ class AppBottomNav extends StatelessWidget {
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: isAtivo ? AppTheme.primaryDark : AppTheme.primaryGreen,
+            color: scheme.primary,
             shape: BoxShape.circle,
-            border: Border.all(color: AppTheme.lightGreen, width: 2.5),
+            border: Border.all(color: scheme.primaryContainer, width: 2.5),
           ),
-          child: const Icon(Icons.fiber_manual_record, color: Colors.white, size: 18),
+          child: Icon(Icons.fiber_manual_record, color: scheme.onPrimary, size: 18),
         ),
         const SizedBox(height: 3),
         Text(
           label,
           style: TextStyle(
             fontSize: 11,
-            color: isAtivo ? AppTheme.primaryGreen : AppTheme.textMuted,
+            color: isAtivo ? scheme.primary : scheme.onSurfaceVariant,
             fontWeight: isAtivo ? FontWeight.bold : FontWeight.normal,
           ),
         ),

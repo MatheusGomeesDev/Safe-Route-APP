@@ -33,12 +33,13 @@ class _GravarTabState extends State<GravarTab> {
 
   void _confirmarSos(BuildContext context, int idAtividade) {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.warning_amber_rounded, color: AppTheme.sosRed, size: 28),
+            Icon(Icons.warning_amber_rounded, color: scheme.error, size: 28),
             const SizedBox(width: 8),
             Text(l10n.sosConfirmTitle),
           ],
@@ -47,7 +48,7 @@ class _GravarTabState extends State<GravarTab> {
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(l10n.cancelButton)),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.sosRed),
+            style: ElevatedButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError),
             onPressed: () async {
               Navigator.of(ctx).pop();
               final ocorrencia = context.read<OcorrenciaProvider>();
@@ -102,6 +103,7 @@ class _GravarTabState extends State<GravarTab> {
 
   Widget _buildSemAtividade(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     return SafeArea(
       child: Center(
         child: Padding(
@@ -109,18 +111,18 @@ class _GravarTabState extends State<GravarTab> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.hiking, size: 72, color: AppTheme.primaryGreen),
+              Icon(Icons.hiking, size: 72, color: scheme.primary),
               const SizedBox(height: 20),
               Text(
                 l10n.readyToRecordTitle,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: scheme.onSurface),
               ),
               const SizedBox(height: 8),
               Text(
                 l10n.readyToRecordBody,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: AppTheme.textMuted),
+                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 28),
               ElevatedButton.icon(
@@ -139,6 +141,7 @@ class _GravarTabState extends State<GravarTab> {
 
   Widget _buildAtividadePreparada(BuildContext context, AtividadeProvider ativProvider, String trilha) {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     return SafeArea(
       child: Center(
         child: Padding(
@@ -148,32 +151,32 @@ class _GravarTabState extends State<GravarTab> {
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                decoration: BoxDecoration(color: AppTheme.beige, borderRadius: BorderRadius.circular(12)),
-                child: Text(l10n.activityPrepared, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.primaryDark)),
+                decoration: BoxDecoration(color: scheme.secondaryContainer, borderRadius: BorderRadius.circular(12)),
+                child: Text(l10n.activityPrepared, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: scheme.onSecondaryContainer)),
               ),
               const SizedBox(height: 14),
-              Text(trilha, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
+              Text(trilha, textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: scheme.onSurface)),
               const SizedBox(height: 32),
               GestureDetector(
                 onTap: () => ativProvider.iniciarAtividade(l10n),
                 child: Container(
                   width: 96,
                   height: 96,
-                  decoration: const BoxDecoration(
-                    color: AppTheme.primaryGreen,
+                  decoration: BoxDecoration(
+                    color: scheme.primary,
                     shape: BoxShape.circle,
-                    boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 12, offset: Offset(0, 4))],
+                    boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 12, offset: Offset(0, 4))],
                   ),
                   child: ativProvider.carregando
-                      ? const Padding(
-                          padding: EdgeInsets.all(28),
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3),
+                      ? Padding(
+                          padding: const EdgeInsets.all(28),
+                          child: CircularProgressIndicator(color: scheme.onPrimary, strokeWidth: 3),
                         )
-                      : const Icon(Icons.play_arrow, color: Colors.white, size: 46),
+                      : Icon(Icons.play_arrow, color: scheme.onPrimary, size: 46),
                 ),
               ),
               const SizedBox(height: 14),
-              Text(l10n.startLabel, style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryGreen, letterSpacing: 1)),
+              Text(l10n.startLabel, style: TextStyle(fontWeight: FontWeight.bold, color: scheme.primary, letterSpacing: 1)),
             ],
           ),
         ),
@@ -183,6 +186,7 @@ class _GravarTabState extends State<GravarTab> {
 
   Widget _buildGravacaoAtiva(BuildContext context, AtividadeProvider ativProvider, int idAtividade) {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     final pontosProv = context.watch<PontosProvider>();
     final posAtual = ativProvider.posicaoAtual ?? const LatLng(-25.4284, -49.2733);
 
@@ -272,7 +276,7 @@ class _GravarTabState extends State<GravarTab> {
                     Expanded(
                       flex: 2,
                       child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(backgroundColor: AppTheme.sosRed),
+                        style: ElevatedButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError),
                         icon: const Icon(Icons.sos),
                         label: const Text('SOS'),
                         onPressed: () => _confirmarSos(context, idAtividade),

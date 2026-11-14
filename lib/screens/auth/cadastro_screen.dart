@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/auth_provider.dart';
 
@@ -34,6 +33,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
   Future<void> _cadastrar() async {
     if (!_formKey.currentState!.validate()) return;
 
+    final scheme = Theme.of(context).colorScheme;
     final authProvider = context.read<AuthProvider>();
     final sucesso = await authProvider.cadastrar(
       nome: _nomeController.text,
@@ -49,7 +49,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(AppLocalizations.of(context)!.accountCreatedSuccess),
-          backgroundColor: AppTheme.primaryGreen,
+          backgroundColor: scheme.primary,
         ),
       );
       Navigator.of(context).pop();
@@ -57,7 +57,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(authProvider.erro!),
-          backgroundColor: AppTheme.sosRed,
+          backgroundColor: scheme.error,
         ),
       );
     }
@@ -67,6 +67,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
@@ -81,14 +82,14 @@ class _CadastroScreenState extends State<CadastroScreen> {
             children: [
               Text(
                 l10n.cadastroIntro,
-                style: const TextStyle(fontSize: 14, color: Colors.grey),
+                style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 20),
               TextFormField(
                 controller: _nomeController,
                 decoration: InputDecoration(
                   labelText: l10n.fullNameLabel,
-                  prefixIcon: const Icon(Icons.person_outline, color: AppTheme.primaryGreen),
+                  prefixIcon: Icon(Icons.person_outline, color: scheme.primary),
                 ),
                 validator: (value) => value == null || value.trim().isEmpty ? l10n.fullNameRequired : null,
               ),
@@ -98,7 +99,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
                 keyboardType: TextInputType.emailAddress,
                 decoration: InputDecoration(
                   labelText: l10n.loginEmailLabel,
-                  prefixIcon: const Icon(Icons.email_outlined, color: AppTheme.primaryGreen),
+                  prefixIcon: Icon(Icons.email_outlined, color: scheme.primary),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) return l10n.emailRequired;
@@ -112,7 +113,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
                 obscureText: true,
                 decoration: InputDecoration(
                   labelText: l10n.passwordMinLabel,
-                  prefixIcon: const Icon(Icons.lock_outline, color: AppTheme.primaryGreen),
+                  prefixIcon: Icon(Icons.lock_outline, color: scheme.primary),
                 ),
                 validator: (value) => value == null || value.length < 6 ? l10n.passwordMinCharsError : null,
               ),
@@ -125,7 +126,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
                       controller: _cidadeController,
                       decoration: InputDecoration(
                         labelText: l10n.cityLabel,
-                        prefixIcon: const Icon(Icons.location_city_outlined, color: AppTheme.primaryGreen),
+                        prefixIcon: Icon(Icons.location_city_outlined, color: scheme.primary),
                       ),
                     ),
                   ),
@@ -146,7 +147,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
                 controller: _enderecoController,
                 decoration: InputDecoration(
                   labelText: l10n.addressLabel,
-                  prefixIcon: const Icon(Icons.home_outlined, color: AppTheme.primaryGreen),
+                  prefixIcon: Icon(Icons.home_outlined, color: scheme.primary),
                   helperText: l10n.addressHelper,
                 ),
               ),
@@ -154,10 +155,10 @@ class _CadastroScreenState extends State<CadastroScreen> {
               ElevatedButton(
                 onPressed: auth.carregando ? null : _cadastrar,
                 child: auth.carregando
-                    ? const SizedBox(
+                    ? SizedBox(
                         height: 24,
                         width: 24,
-                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                        child: CircularProgressIndicator(color: scheme.onPrimary, strokeWidth: 2),
                       )
                     : Text(l10n.registerButton),
               ),

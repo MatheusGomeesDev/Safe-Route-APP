@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_constants.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/atividade_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/locale_provider.dart';
+import '../../../providers/theme_provider.dart';
 import '../../auth/login_screen.dart';
 import '../../trilheiro/contatos_screen.dart';
 
@@ -50,7 +50,7 @@ class _VoceTabState extends State<VoceTab> {
             // ignore: deprecated_member_use
             groupValue: localeProvider.locale,
             title: Text(label),
-            activeColor: AppTheme.primaryGreen,
+            activeColor: Theme.of(ctx).colorScheme.primary,
             // ignore: deprecated_member_use
             onChanged: (novoLocale) {
               localeProvider.definirIdioma(novoLocale);
@@ -88,9 +88,11 @@ class _VoceTabState extends State<VoceTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     final auth = context.watch<AuthProvider>();
     final ativ = context.watch<AtividadeProvider>();
     final localeProvider = context.watch<LocaleProvider>();
+    final themeProvider = context.watch<ThemeProvider>();
     final usuario = auth.usuarioLogado;
     final concluidas = ativ.historico.where((h) => h.estaFinalizada).length;
 
@@ -105,10 +107,10 @@ class _VoceTabState extends State<VoceTab> {
               children: [
                 CircleAvatar(
                   radius: 32,
-                  backgroundColor: AppTheme.lightGreen,
+                  backgroundColor: scheme.primaryContainer,
                   child: Text(
                     usuario?.nome.isNotEmpty == true ? usuario!.nome[0].toUpperCase() : '?',
-                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: AppTheme.primaryGreen),
+                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: scheme.onPrimaryContainer),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -118,18 +120,18 @@ class _VoceTabState extends State<VoceTab> {
                     children: [
                       Text(
                         usuario?.nome ?? '',
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: scheme.onSurface),
                       ),
                       const SizedBox(height: 4),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                         decoration: BoxDecoration(
-                          color: AppTheme.beige,
+                          color: scheme.secondaryContainer,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
                           _descricaoPerfil(l10n, usuario?.perfil),
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.primaryDark),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: scheme.onSecondaryContainer),
                         ),
                       ),
                     ],
@@ -141,25 +143,25 @@ class _VoceTabState extends State<VoceTab> {
 
             Row(
               children: [
-                Expanded(child: _statTile(l10n.completedTrailsLabel, '$concluidas')),
+                Expanded(child: _statTile(scheme, l10n.completedTrailsLabel, '$concluidas')),
                 const SizedBox(width: 12),
-                Expanded(child: _statTile(l10n.inHistoryLabel, '${ativ.historico.length}')),
+                Expanded(child: _statTile(scheme, l10n.inHistoryLabel, '${ativ.historico.length}')),
               ],
             ),
 
             const SizedBox(height: 24),
-            Text(l10n.myDataTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
+            Text(l10n.myDataTitle, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: scheme.onSurface)),
             const SizedBox(height: 10),
             Card(
               child: Column(
                 children: [
-                  _dadoTile(l10n, Icons.email_outlined, l10n.loginEmailTileLabel, usuario?.emailLogin),
+                  _dadoTile(scheme, l10n, Icons.email_outlined, l10n.loginEmailTileLabel, usuario?.emailLogin),
                   const Divider(height: 1),
-                  _dadoTile(l10n, Icons.location_city_outlined, l10n.cityTileLabel, usuario?.cidade),
+                  _dadoTile(scheme, l10n, Icons.location_city_outlined, l10n.cityTileLabel, usuario?.cidade),
                   const Divider(height: 1),
-                  _dadoTile(l10n, Icons.map_outlined, l10n.stateTileLabel, usuario?.estado),
+                  _dadoTile(scheme, l10n, Icons.map_outlined, l10n.stateTileLabel, usuario?.estado),
                   const Divider(height: 1),
-                  _dadoTile(l10n, Icons.home_outlined, l10n.addressProtectedTileLabel, usuario?.endereco),
+                  _dadoTile(scheme, l10n, Icons.home_outlined, l10n.addressProtectedTileLabel, usuario?.endereco),
                 ],
               ),
             ),
@@ -167,7 +169,7 @@ class _VoceTabState extends State<VoceTab> {
             const SizedBox(height: 20),
             Card(
               child: ListTile(
-                leading: const Icon(Icons.contact_phone_outlined, color: AppTheme.primaryGreen),
+                leading: Icon(Icons.contact_phone_outlined, color: scheme.primary),
                 title: Text(l10n.emergencyContactsTitle),
                 subtitle: Text(l10n.emergencyContactsSubtitle2),
                 trailing: const Icon(Icons.chevron_right),
@@ -179,18 +181,31 @@ class _VoceTabState extends State<VoceTab> {
 
             const SizedBox(height: 20),
             Card(
-              child: ListTile(
-                leading: const Icon(Icons.language, color: AppTheme.primaryGreen),
-                title: Text(l10n.languageTileLabel),
-                subtitle: Text(_nomeIdioma(l10n, localeProvider.locale)),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _abrirSeletorIdioma(context),
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: Icon(Icons.language, color: scheme.primary),
+                    title: Text(l10n.languageTileLabel),
+                    subtitle: Text(_nomeIdioma(l10n, localeProvider.locale)),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _abrirSeletorIdioma(context),
+                  ),
+                  const Divider(height: 1),
+                  SwitchListTile(
+                    secondary: Icon(Icons.dark_mode_outlined, color: scheme.primary),
+                    title: Text(l10n.darkModeTileLabel),
+                    subtitle: Text(themeProvider.modoEscuro ? l10n.darkModeEnabledLabel : l10n.darkModeDisabledLabel),
+                    value: themeProvider.modoEscuro,
+                    activeThumbColor: scheme.primary,
+                    onChanged: (ativo) => themeProvider.alternarModoEscuro(ativo),
+                  ),
+                ],
               ),
             ),
 
             const SizedBox(height: 24),
             OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(foregroundColor: AppTheme.sosRed, side: const BorderSide(color: AppTheme.sosRed)),
+              style: OutlinedButton.styleFrom(foregroundColor: scheme.error, side: BorderSide(color: scheme.error)),
               icon: const Icon(Icons.logout),
               label: Text(l10n.logoutButton),
               onPressed: () async {
@@ -209,30 +224,30 @@ class _VoceTabState extends State<VoceTab> {
     );
   }
 
-  Widget _statTile(String label, String valor) {
+  Widget _statTile(ColorScheme scheme, String label, String valor) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16),
       decoration: BoxDecoration(
-        color: AppTheme.beige,
+        color: scheme.secondaryContainer,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         children: [
-          Text(valor, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppTheme.primaryDark)),
+          Text(valor, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: scheme.onSecondaryContainer)),
           const SizedBox(height: 2),
-          Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.textMuted), textAlign: TextAlign.center),
+          Text(label, style: TextStyle(fontSize: 12, color: scheme.onSecondaryContainer), textAlign: TextAlign.center),
         ],
       ),
     );
   }
 
-  Widget _dadoTile(AppLocalizations l10n, IconData icon, String label, String? valor) {
+  Widget _dadoTile(ColorScheme scheme, AppLocalizations l10n, IconData icon, String label, String? valor) {
     return ListTile(
-      leading: Icon(icon, color: AppTheme.primaryGreen),
-      title: Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
+      leading: Icon(icon, color: scheme.primary),
+      title: Text(label, style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
       subtitle: Text(
         (valor == null || valor.isEmpty) ? l10n.notInformed : valor,
-        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppTheme.textDark),
+        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: scheme.onSurface),
       ),
     );
   }

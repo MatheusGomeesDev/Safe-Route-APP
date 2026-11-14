@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../core/network/api_client.dart';
-import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/contato_emergencia_model.dart';
 
@@ -37,11 +36,12 @@ class _ContatosScreenState extends State<ContatosScreen> {
 
   void _abrirModalNovoContato() {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     if (_contatos.length >= 3) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(l10n.contactsLimitReached),
-          backgroundColor: AppTheme.sosRed,
+          backgroundColor: scheme.error,
         ),
       );
       return;
@@ -93,7 +93,7 @@ class _ContatosScreenState extends State<ContatosScreen> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(response.mensagemErro ?? l10n.errorSavingContact),
-                    backgroundColor: AppTheme.sosRed,
+                    backgroundColor: scheme.error,
                   ),
                 );
               }
@@ -115,20 +115,21 @@ class _ContatosScreenState extends State<ContatosScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.emergencyContactsTitle),
       ),
       floatingActionButton: _contatos.length < 3
           ? FloatingActionButton.extended(
-              backgroundColor: AppTheme.primaryGreen,
-              icon: const Icon(Icons.person_add, color: Colors.white),
-              label: Text(l10n.addContactButton, style: const TextStyle(color: Colors.white)),
+              backgroundColor: scheme.primary,
+              icon: Icon(Icons.person_add, color: scheme.onPrimary),
+              label: Text(l10n.addContactButton, style: TextStyle(color: scheme.onPrimary)),
               onPressed: _abrirModalNovoContato,
             )
           : null,
       body: _carregando
-          ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryGreen))
+          ? Center(child: CircularProgressIndicator(color: scheme.primary))
           : Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
@@ -137,17 +138,17 @@ class _ContatosScreenState extends State<ContatosScreen> {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: AppTheme.lightGreen,
+                      color: scheme.primaryContainer,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.security, color: AppTheme.primaryDark),
+                        Icon(Icons.security, color: scheme.onPrimaryContainer),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             l10n.trustedPeopleHint(_contatos.length),
-                            style: const TextStyle(fontSize: 13, color: AppTheme.primaryDark),
+                            style: TextStyle(fontSize: 13, color: scheme.onPrimaryContainer),
                           ),
                         ),
                       ],
@@ -159,7 +160,7 @@ class _ContatosScreenState extends State<ContatosScreen> {
                       child: Center(
                         child: Text(
                           l10n.noContactsYet,
-                          style: const TextStyle(color: Colors.grey),
+                          style: TextStyle(color: scheme.onSurfaceVariant),
                         ),
                       ),
                     )
@@ -172,9 +173,9 @@ class _ContatosScreenState extends State<ContatosScreen> {
                           return Card(
                             margin: const EdgeInsets.only(bottom: 12),
                             child: ListTile(
-                              leading: const CircleAvatar(
-                                backgroundColor: AppTheme.lightGreen,
-                                child: Icon(Icons.phone_in_talk, color: AppTheme.primaryGreen),
+                              leading: CircleAvatar(
+                                backgroundColor: scheme.primaryContainer,
+                                child: Icon(Icons.phone_in_talk, color: scheme.onPrimaryContainer),
                               ),
                               title: Text(c.nomeContato, style: const TextStyle(fontWeight: FontWeight.bold)),
                               subtitle: Text(c.telefoneContato),

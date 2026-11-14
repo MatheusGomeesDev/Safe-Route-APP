@@ -37,12 +37,13 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
 
   void _confirmarSos(BuildContext context, int idAtividade) {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.warning_amber_rounded, color: AppTheme.sosRed, size: 28),
+            Icon(Icons.warning_amber_rounded, color: scheme.error, size: 28),
             const SizedBox(width: 8),
             Text(l10n.sosConfirmTitle),
           ],
@@ -54,7 +55,7 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
             child: Text(l10n.cancelButton),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.sosRed),
+            style: ElevatedButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError),
             onPressed: () async {
               Navigator.of(ctx).pop();
               final ocorrencia = context.read<OcorrenciaProvider>();
@@ -71,7 +72,7 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
                       style: TextStyle(
                         color: ocorrencia.statusEnvioSos == 'PENDENTE'
                             ? AppTheme.warningOrange
-                            : AppTheme.primaryGreen,
+                            : scheme.primary,
                       ),
                     ),
                     content: Text(ocorrencia.mensagemRetorno ?? ''),
@@ -122,6 +123,7 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     final ativ = context.watch<AtividadeProvider>();
     final posAtual = ativ.posicaoAtual ?? const LatLng(-25.4284, -49.2733); // Curitiba padrão se GPS iniciando
 
@@ -285,12 +287,13 @@ class _MapaTrilhaScreenState extends State<MapaTrilhaScreen> {
             bottom: 24,
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.sosRed,
+                backgroundColor: scheme.error,
+                foregroundColor: scheme.onError,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 elevation: 6,
               ),
-              icon: const Icon(Icons.sos, size: 28, color: Colors.white),
+              icon: Icon(Icons.sos, size: 28, color: scheme.onError),
               label: Text(
                 l10n.triggerSosButton,
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 1),

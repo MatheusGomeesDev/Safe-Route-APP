@@ -327,6 +327,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
 
     final String? obs = oc.observacoes;
     final List<SetorBuscaModel> listaSetores = oc.setores ?? [];
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
@@ -340,7 +341,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
           children: [
             // Status & Ações da Ocorrência
             Card(
-              color: Colors.blue.shade50,
+              color: scheme.secondaryContainer,
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -351,7 +352,7 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                       children: [
                         Text(
                           l10n.statusLabel(oc.statusOcorrenciaDescricaoLocalizada(l10n)),
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppTheme.darkBlue),
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: scheme.onSecondaryContainer),
                         ),
                         if (!oc.estaEncerrada)
                           ElevatedButton.icon(

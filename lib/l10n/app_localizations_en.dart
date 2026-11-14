@@ -438,6 +438,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logoutButton => 'LOG OUT';
 
   @override
+  String get darkModeTileLabel => 'Dark mode';
+
+  @override
+  String get darkModeEnabledLabel => 'On';
+
+  @override
+  String get darkModeDisabledLabel => 'Off';
+
+  @override
   String get languageTileLabel => 'Language';
 
   @override

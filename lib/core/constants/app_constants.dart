@@ -10,6 +10,7 @@ class AppConstants {
   static const String keyEmailUsuario = 'user_email';
   static const String keyPerfilUsuario = 'user_profile'; // TRIL, RESG, ADMN
   static const String keyIdiomaApp = 'app_locale'; // pt, en, es
+  static const String keyTemaEscuro = 'app_dark_mode';
 
   // Enums / Status de Atividade
   static const String statusAtividadePrep = 'PREP';

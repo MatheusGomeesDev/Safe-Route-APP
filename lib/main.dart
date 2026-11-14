@@ -12,6 +12,7 @@ import 'providers/locale_provider.dart';
 import 'providers/ocorrencia_provider.dart';
 import 'providers/pontos_provider.dart';
 import 'providers/resgate_provider.dart';
+import 'providers/theme_provider.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/main/main_shell_screen.dart';
 
@@ -47,15 +48,18 @@ class SafeRouteApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => ResgateProvider()),
         ChangeNotifierProvider(create: (_) => GruposProvider()),
         ChangeNotifierProvider(create: (_) => LocaleProvider()),
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
       ],
-      child: Consumer2<AuthProvider, LocaleProvider>(
-        builder: (context, auth, localeProvider, _) {
+      child: Consumer3<AuthProvider, LocaleProvider, ThemeProvider>(
+        builder: (context, auth, localeProvider, themeProvider, _) {
           final telaInicial = auth.estaAutenticado ? const MainShellScreen() : const LoginScreen();
 
           return MaterialApp(
             title: 'SafeRoute',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: themeProvider.themeMode,
             locale: localeProvider.locale,
             supportedLocales: LocaleProvider.supportedLocales,
             localizationsDelegates: const [

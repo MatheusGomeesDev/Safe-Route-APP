@@ -101,7 +101,7 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(AppLocalizations.of(context)!.activityPreparedSuccess),
-          backgroundColor: AppTheme.primaryGreen,
+          backgroundColor: Theme.of(context).colorScheme.primary,
         ),
       );
       Navigator.of(context).pop();
@@ -109,7 +109,7 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(ativProvider.erro!),
-          backgroundColor: AppTheme.sosRed,
+          backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
     }
@@ -118,6 +118,7 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     final ativ = context.watch<AtividadeProvider>();
     final dateFormat = DateFormat('dd/MM/yyyy HH:mm');
 
@@ -141,7 +142,7 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
                 controller: _trilhaController,
                 decoration: InputDecoration(
                   labelText: l10n.trailNameLabel,
-                  prefixIcon: const Icon(Icons.terrain, color: AppTheme.primaryGreen),
+                  prefixIcon: Icon(Icons.terrain, color: scheme.primary),
                   hintText: l10n.trailNameHint,
                 ),
                 onChanged: (val) {
@@ -153,22 +154,22 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
 
               // Exibição de Tempo Médio Histórico (RF18, RN09, CT10, CT11)
               if (_consultandoTempo)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: LinearProgressIndicator(color: AppTheme.primaryGreen),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: LinearProgressIndicator(color: scheme.primary),
                 )
               else if (_tempoMedioInfo != null && _tempoMedioInfo!['dadosSuficientes'] == true) ...[
                 const SizedBox(height: 10),
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppTheme.lightGreen,
+                    color: scheme.primaryContainer,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppTheme.accentGreen),
+                    border: Border.all(color: scheme.primary),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.info_outline, color: AppTheme.primaryDark),
+                      Icon(Icons.info_outline, color: scheme.onPrimaryContainer),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -176,7 +177,7 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
                             _tempoMedioInfo!["tempoMedioFormatado"].toString(),
                             (_tempoMedioInfo!["quantidadeAtividadesConcluidas"] as num).toInt(),
                           ),
-                          style: const TextStyle(fontSize: 13, color: AppTheme.primaryDark, fontWeight: FontWeight.w500),
+                          style: TextStyle(fontSize: 13, color: scheme.onPrimaryContainer, fontWeight: FontWeight.w500),
                         ),
                       ),
                     ],
@@ -193,7 +194,7 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
 
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.access_time, color: AppTheme.primaryGreen),
+                leading: Icon(Icons.access_time, color: scheme.primary),
                 title: Text(l10n.startTimeLabel),
                 subtitle: Text(dateFormat.format(_horarioInicio)),
                 trailing: const Icon(Icons.edit_calendar),
@@ -223,14 +224,14 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
               if (_consultandoClima || _climaInfo != null) ...[
                 Text(
                   l10n.weatherSectionTitle,
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textMuted),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: scheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 8),
               ],
               if (_consultandoClima)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: LinearProgressIndicator(color: AppTheme.primaryGreen),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: LinearProgressIndicator(color: scheme.primary),
                 )
               else if (_climaInfo != null) ...[
                 _WeatherCard(clima: _climaInfo!, l10n: l10n),
@@ -239,7 +240,7 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
 
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.timer_outlined, color: AppTheme.primaryGreen),
+                leading: Icon(Icons.timer_outlined, color: scheme.primary),
                 title: Text(l10n.returnForecastLabel),
                 subtitle: Text(dateFormat.format(_previsaoRetorno)),
                 trailing: const Icon(Icons.edit_calendar),
@@ -276,7 +277,7 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
                   labelText: l10n.participantsCountLabel,
-                  prefixIcon: const Icon(Icons.group_outlined, color: AppTheme.primaryGreen),
+                  prefixIcon: Icon(Icons.group_outlined, color: scheme.primary),
                 ),
                 validator: (val) => val == null || int.tryParse(val) == null || int.parse(val) < 1
                     ? l10n.minParticipantsError
@@ -304,7 +305,7 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
                   controller: _idadesMenoresController,
                   decoration: InputDecoration(
                     labelText: l10n.minorsAgesLabel,
-                    prefixIcon: const Icon(Icons.child_care, color: AppTheme.primaryGreen),
+                    prefixIcon: Icon(Icons.child_care, color: scheme.primary),
                   ),
                 ),
               ],
@@ -313,10 +314,10 @@ class _PrepararAtividadeScreenState extends State<PrepararAtividadeScreen> {
               ElevatedButton.icon(
                 icon: const Icon(Icons.cloud_download_outlined),
                 label: ativ.carregando
-                    ? const SizedBox(
+                    ? SizedBox(
                         height: 20,
                         width: 20,
-                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                        child: CircularProgressIndicator(color: scheme.onPrimary, strokeWidth: 2),
                       )
                     : Text(l10n.saveAndDownloadMapButton),
                 onPressed: ativ.carregando ? null : _salvarAtividade,
@@ -339,12 +340,12 @@ class _WeatherCard extends StatelessWidget {
 
   const _WeatherCard({required this.clima, required this.l10n});
 
-  (IconData, Color, String) _apresentacao() {
+  (IconData, Color, String) _apresentacao(ColorScheme scheme) {
     switch (clima.condicao) {
       case CondicaoClima.chuvoso:
         return (Icons.umbrella, AppTheme.darkBlue, l10n.weatherConditionRainy);
       case CondicaoClima.nublado:
-        return (Icons.cloud_outlined, AppTheme.textMuted, l10n.weatherConditionCloudy);
+        return (Icons.cloud_outlined, scheme.onSurfaceVariant, l10n.weatherConditionCloudy);
       case CondicaoClima.ensolarado:
         return (Icons.wb_sunny_outlined, AppTheme.warningOrange, l10n.weatherConditionSunny);
     }
@@ -352,14 +353,15 @@ class _WeatherCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (icone, cor, condicaoLabel) = _apresentacao();
+    final scheme = Theme.of(context).colorScheme;
+    final (icone, cor, condicaoLabel) = _apresentacao(scheme);
 
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppTheme.beige,
+        color: scheme.secondaryContainer,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppTheme.sand),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Row(
         children: [
@@ -371,7 +373,7 @@ class _WeatherCard extends StatelessWidget {
               children: [
                 Text(
                   condicaoLabel,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: scheme.onSecondaryContainer),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -379,16 +381,16 @@ class _WeatherCard extends StatelessWidget {
                     clima.tempMaxima.round().toString(),
                     clima.tempMinima.round().toString(),
                   ),
-                  style: const TextStyle(fontSize: 13, color: AppTheme.textDark),
+                  style: TextStyle(fontSize: 13, color: scheme.onSecondaryContainer),
                 ),
                 Text(
                   l10n.weatherRainChance(clima.chanceChuva),
-                  style: const TextStyle(fontSize: 13, color: AppTheme.textMuted),
+                  style: TextStyle(fontSize: 13, color: scheme.onSecondaryContainer),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   l10n.weatherLocationLabel(clima.localResolvido),
-                  style: const TextStyle(fontSize: 11, color: AppTheme.textMuted, fontStyle: FontStyle.italic),
+                  style: TextStyle(fontSize: 11, color: scheme.onSecondaryContainer, fontStyle: FontStyle.italic),
                 ),
               ],
             ),

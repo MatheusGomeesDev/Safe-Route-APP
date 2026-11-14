@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/utils/ponto_visual.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/pontos_provider.dart';
@@ -24,6 +23,7 @@ class _PontosScreenState extends State<PontosScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     final pontosProv = context.watch<PontosProvider>();
 
     return Scaffold(
@@ -31,7 +31,7 @@ class _PontosScreenState extends State<PontosScreen> {
         title: Text(l10n.collabPointsTitle),
       ),
       body: pontosProv.carregando
-          ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryGreen))
+          ? Center(child: CircularProgressIndicator(color: scheme.primary))
           : RefreshIndicator(
               onRefresh: () => pontosProv.carregarPontos(),
               child: pontosProv.pontos.isEmpty
@@ -65,7 +65,7 @@ class _PontosScreenState extends State<PontosScreen> {
                                   Text(p.descricao!),
                                 Text(
                                   l10n.registeredByLabel(p.nomeUsuario ?? l10n.anonymousFallback),
-                                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                                  style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
                                 ),
                               ],
                             ),

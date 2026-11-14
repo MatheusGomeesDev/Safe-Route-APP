@@ -52,6 +52,15 @@ class LocalStorageService {
     return _prefs?.getString(AppConstants.keyIdiomaApp);
   }
 
+  static Future<void> salvarTemaEscuro(bool ativo) async {
+    final prefs = _prefs ?? await SharedPreferences.getInstance();
+    await prefs.setBool(AppConstants.keyTemaEscuro, ativo);
+  }
+
+  static bool getTemaEscuro() {
+    return _prefs?.getBool(AppConstants.keyTemaEscuro) ?? false;
+  }
+
   static bool get estaLogado {
     final token = getToken();
     return token != null && token.isNotEmpty;
