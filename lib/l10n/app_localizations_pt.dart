@@ -596,6 +596,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get errorSavingContact => 'Erro ao salvar contato';
 
   @override
+  String get invalidPhoneError =>
+      'Informe somente números, com DDD (10 a 13 dígitos)';
+
+  @override
   String get addContactButton => 'Adicionar Contato';
 
   @override

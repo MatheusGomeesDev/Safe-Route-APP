@@ -204,6 +204,7 @@
   "contactNameLabel": "Nome do Contato *",
   "phoneWithAreaCodeLabel": "Telefone com DDD *",
   "errorSavingContact": "Erro ao salvar contato",
+  "invalidPhoneError": "Informe somente números, com DDD (10 a 13 dígitos)",
   "addContactButton": "Adicionar Contato",
   "trustedPeopleHint": "Cadastre até 3 pessoas de confiança para serem acionadas em caso de resgate ({count}/3 cadastrados).",
   "@trustedPeopleHint": { "placeholders": { "count": { "type": "int" } } },

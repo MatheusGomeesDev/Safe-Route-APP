@@ -45,6 +45,9 @@ class GruposProvider extends ChangeNotifier {
     final res = await ApiClient.get('/grupos/ocorrencias');
     if (res.sucesso && res.dados is List) {
       _ocorrencias = (res.dados as List).map((o) => OcorrenciaModel.fromJson(o)).toList();
+    } else if (res.statusCode == 403) {
+      // Perfil Trilheiro: a API não libera a lista de ocorrências (RN03), então a seção fica vazia.
+      _ocorrencias = [];
     } else {
       _erro = res.mensagemErro;
     }

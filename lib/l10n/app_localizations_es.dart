@@ -599,6 +599,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get errorSavingContact => 'Error al guardar contacto';
 
   @override
+  String get invalidPhoneError =>
+      'Solo números, con código de área (10 a 13 dígitos)';
+
+  @override
   String get addContactButton => 'Agregar Contacto';
 
   @override

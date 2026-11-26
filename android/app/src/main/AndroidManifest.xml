@@ -1,8 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Acesso à API (também em builds de release; antes só existia no manifest de debug) -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Detecção de conectividade usada pela sincronização offline (connectivity_plus) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <!-- GPS: registro do percurso (UC08) e coordenadas do SOS (UC09) via geolocator -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- usesCleartextTraffic: a API de desenvolvimento é servida em HTTP simples (sem TLS).
+         Em produção, usar HTTPS e remover este atributo. -->
     <application
         android:label="safe_route_app"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"

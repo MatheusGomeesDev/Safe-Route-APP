@@ -1114,6 +1114,12 @@ abstract class AppLocalizations {
   /// **'Erro ao salvar contato'**
   String get errorSavingContact;
 
+  /// No description provided for @invalidPhoneError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Informe somente números, com DDD (10 a 13 dígitos)'**
+  String get invalidPhoneError;
+
   /// No description provided for @addContactButton.
   ///
   /// In pt, this message translates to:

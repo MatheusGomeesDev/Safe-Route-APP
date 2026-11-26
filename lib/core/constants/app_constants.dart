@@ -1,7 +1,12 @@
 class AppConstants {
-  // Para emulador Android use: 'http://10.0.2.2:8080'
-  // Para Web / Desktop / Dispositivo físico na mesma rede Wi-Fi use o IP da máquina ou localhost:
-  static const String baseUrl = 'http://127.0.0.1:8080/api';
+  // Endereço da API. Padrão: localhost (Web / Desktop).
+  // Celular físico na mesma rede Wi-Fi: informe o IP do PC que roda a API, sem mudar o código:
+  //   flutter run --dart-define=API_BASE_URL=http://192.168.0.10:8080/api
+  // Emulador Android: --dart-define=API_BASE_URL=http://10.0.2.2:8080/api
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://127.0.0.1:8080/api',
+  );
 
   // Chaves de SharedPreferences
   static const String keyToken = 'user_jwt_token';

@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../core/network/api_client.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/contato_emergencia_model.dart';
+
+/// Telefone do contato de emergência: somente dígitos, com DDD, de 10 a 13 dígitos
+/// (mesma regra validada na API, Seção 4.4.4 / UC03-E2).
+bool telefoneValido(String telefone) =>
+    RegExp(r'^\d{10,13}$').hasMatch(telefone.trim());
 
 class ContatosScreen extends StatefulWidget {
   const ContatosScreen({super.key});
@@ -50,57 +56,75 @@ class _ContatosScreenState extends State<ContatosScreen> {
     final nomeCtrl = TextEditingController();
     final telCtrl = TextEditingController();
 
+    String? erroTelefone;
+
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.newEmergencyContactTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nomeCtrl,
-              decoration: InputDecoration(labelText: l10n.contactNameLabel),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text(l10n.newEmergencyContactTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nomeCtrl,
+                decoration: InputDecoration(labelText: l10n.contactNameLabel),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: telCtrl,
+                keyboardType: TextInputType.phone,
+                // Somente dígitos, com DDD (mesma regra da API: 10 a 13 dígitos)
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(13),
+                ],
+                decoration: InputDecoration(
+                  labelText: l10n.phoneWithAreaCodeLabel,
+                  errorText: erroTelefone,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(l10n.cancelButton),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: telCtrl,
-              keyboardType: TextInputType.phone,
-              decoration: InputDecoration(labelText: l10n.phoneWithAreaCodeLabel),
+            ElevatedButton(
+              onPressed: () async {
+                if (nomeCtrl.text.trim().isEmpty || telCtrl.text.trim().isEmpty)
+                  return;
+                if (!telefoneValido(telCtrl.text)) {
+                  setDialogState(() => erroTelefone = l10n.invalidPhoneError);
+                  return;
+                }
+                Navigator.of(ctx).pop();
+
+                final response = await ApiClient.post(
+                  '/contatos',
+                  body: {
+                    'nomeContato': nomeCtrl.text.trim(),
+                    'telefoneContato': telCtrl.text.trim(),
+                  },
+                );
+
+                if (response.sucesso) {
+                  _carregarContatos();
+                } else if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                          response.mensagemErro ?? l10n.errorSavingContact),
+                      backgroundColor: scheme.error,
+                    ),
+                  );
+                }
+              },
+              child: Text(l10n.saveButton),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(l10n.cancelButton),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              if (nomeCtrl.text.trim().isEmpty || telCtrl.text.trim().isEmpty) return;
-              Navigator.of(ctx).pop();
-
-              final response = await ApiClient.post(
-                '/contatos',
-                body: {
-                  'nomeContato': nomeCtrl.text.trim(),
-                  'telefoneContato': telCtrl.text.trim(),
-                },
-              );
-
-              if (response.sucesso) {
-                _carregarContatos();
-              } else if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(response.mensagemErro ?? l10n.errorSavingContact),
-                    backgroundColor: scheme.error,
-                  ),
-                );
-              }
-            },
-            child: Text(l10n.saveButton),
-          ),
-        ],
       ),
     );
   }
@@ -124,7 +148,8 @@ class _ContatosScreenState extends State<ContatosScreen> {
           ? FloatingActionButton.extended(
               backgroundColor: scheme.primary,
               icon: Icon(Icons.person_add, color: scheme.onPrimary),
-              label: Text(l10n.addContactButton, style: TextStyle(color: scheme.onPrimary)),
+              label: Text(l10n.addContactButton,
+                  style: TextStyle(color: scheme.onPrimary)),
               onPressed: _abrirModalNovoContato,
             )
           : null,
@@ -148,7 +173,8 @@ class _ContatosScreenState extends State<ContatosScreen> {
                         Expanded(
                           child: Text(
                             l10n.trustedPeopleHint(_contatos.length),
-                            style: TextStyle(fontSize: 13, color: scheme.onPrimaryContainer),
+                            style: TextStyle(
+                                fontSize: 13, color: scheme.onPrimaryContainer),
                           ),
                         ),
                       ],
@@ -175,12 +201,16 @@ class _ContatosScreenState extends State<ContatosScreen> {
                             child: ListTile(
                               leading: CircleAvatar(
                                 backgroundColor: scheme.primaryContainer,
-                                child: Icon(Icons.phone_in_talk, color: scheme.onPrimaryContainer),
+                                child: Icon(Icons.phone_in_talk,
+                                    color: scheme.onPrimaryContainer),
                               ),
-                              title: Text(c.nomeContato, style: const TextStyle(fontWeight: FontWeight.bold)),
+                              title: Text(c.nomeContato,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold)),
                               subtitle: Text(c.telefoneContato),
                               trailing: IconButton(
-                                icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                icon: const Icon(Icons.delete_outline,
+                                    color: Colors.red),
                                 onPressed: () => _removerContato(c.idContato!),
                               ),
                             ),

@@ -300,12 +300,23 @@ class _GruposTabState extends State<GruposTab> {
       child: ListTile(
         onTap: souGerente ? () => _abrirSolicitacoes(eq) : null,
         leading: CircleAvatar(backgroundColor: scheme.secondaryContainer, child: Icon(Icons.groups, color: scheme.onSecondaryContainer)),
-        title: Text(eq.identificacaoEquipe, style: const TextStyle(fontWeight: FontWeight.bold)),
+        // Nome longo: no máximo 2 linhas com reticências (antes o trailing espremia o título
+        // e o nome era quebrado caractere a caractere, na vertical).
+        title: Text(
+          eq.identificacaoEquipe,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
         subtitle: Text(
           l10n.membersCount(eq.membros?.length ?? 0) + (eq.nomeUsuarioLider != null ? l10n.leaderSuffix(eq.nomeUsuarioLider!) : ''),
           style: const TextStyle(fontSize: 12),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
         ),
-        trailing: souMembroDesta
+        trailing: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 110),
+          child: souMembroDesta
             ? Chip(label: Text(l10n.myTeamChip, style: const TextStyle(fontSize: 11)), backgroundColor: scheme.primaryContainer)
             : souGerente
                 ? const Icon(Icons.chevron_right)
@@ -315,9 +326,10 @@ class _GruposTabState extends State<GruposTab> {
                         height: 32,
                         child: OutlinedButton(
                           onPressed: jaSolicitei ? null : () => grupos.solicitarEntrada(eq.idEquipe, l10n),
-                          child: Text(jaSolicitei ? l10n.pendingLabel : l10n.requestButton, style: const TextStyle(fontSize: 12)),
+                          child: Text(jaSolicitei ? l10n.pendingLabel : l10n.requestButton, style: const TextStyle(fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
                         ),
                       ),
+        ),
       ),
     );
   }

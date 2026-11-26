@@ -204,6 +204,7 @@
   "contactNameLabel": "Nombre del Contacto *",
   "phoneWithAreaCodeLabel": "Teléfono con código de área *",
   "errorSavingContact": "Error al guardar contacto",
+  "invalidPhoneError": "Solo números, con código de área (10 a 13 dígitos)",
   "addContactButton": "Agregar Contacto",
   "trustedPeopleHint": "Registra hasta 3 personas de confianza para ser contactadas en caso de rescate ({count}/3 registradas).",
   "@trustedPeopleHint": { "placeholders": { "count": { "type": "int" } } },

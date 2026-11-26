@@ -204,6 +204,7 @@
   "contactNameLabel": "Contact Name *",
   "phoneWithAreaCodeLabel": "Phone with area code *",
   "errorSavingContact": "Error saving contact",
+  "invalidPhoneError": "Digits only, including area code (10 to 13 digits)",
   "addContactButton": "Add Contact",
   "trustedPeopleHint": "Register up to 3 trusted people to be contacted in case of rescue ({count}/3 registered).",
   "@trustedPeopleHint": { "placeholders": { "count": { "type": "int" } } },

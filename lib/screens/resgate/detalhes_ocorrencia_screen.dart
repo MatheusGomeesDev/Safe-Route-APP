@@ -355,23 +355,27 @@ class _DetalhesOcorrenciaScreenState extends State<DetalhesOcorrenciaScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          l10n.statusLabel(oc.statusOcorrenciaDescricaoLocalizada(l10n)),
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: scheme.onSecondaryContainer),
+                        Expanded(
+                          child: Text(
+                            l10n.statusLabel(oc.statusOcorrenciaDescricaoLocalizada(l10n)),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: scheme.onSecondaryContainer),
+                          ),
                         ),
-                        if (!oc.estaEncerrada)
+                        if (!oc.estaEncerrada) ...[
+                          const SizedBox(width: 8),
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppTheme.darkBlue,
                               foregroundColor: Colors.white,
                               minimumSize: const Size(120, 36),
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
                             ),
                             icon: const Icon(Icons.arrow_forward, size: 16),
                             label: Text(l10n.advanceStatusButton, style: const TextStyle(fontSize: 12)),
                             onPressed: () => _avancarStatusOcorrencia(context, oc.statusOcorrencia),
                           ),
+                        ],
                       ],
                     ),
                     if (obs != null && obs.trim().isNotEmpty) ...[
