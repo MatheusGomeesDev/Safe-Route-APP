@@ -463,7 +463,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get languageSpanish => 'Espanhol';
 
   @override
-  String get quickSettingsTooltip => 'Idioma e tema';
+  String get quickSettingsTooltip => 'Acessibilidade: idioma e tema';
 
   @override
   String get quickSettingsTitle => 'Idioma e tema';

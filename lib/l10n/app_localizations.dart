@@ -901,7 +901,7 @@ abstract class AppLocalizations {
   /// No description provided for @quickSettingsTooltip.
   ///
   /// In pt, this message translates to:
-  /// **'Idioma e tema'**
+  /// **'Acessibilidade: idioma e tema'**
   String get quickSettingsTooltip;
 
   /// No description provided for @quickSettingsTitle.

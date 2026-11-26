@@ -270,7 +270,8 @@ class _GravarTabState extends State<GravarTab> {
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(backgroundColor: Colors.white),
                         icon: const Icon(Icons.flag_outlined),
-                        label: Text(l10n.finishButton),
+                        // FittedBox: em pt "FINALIZAR" não cabia em 1/3 da largura e quebrava em duas linhas
+                        label: FittedBox(fit: BoxFit.scaleDown, child: Text(l10n.finishButton, maxLines: 1)),
                         onPressed: () => _finalizarTrilha(context),
                       ),
                     ),

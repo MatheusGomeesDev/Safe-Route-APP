@@ -124,7 +124,7 @@ class _InicioTabState extends State<InicioTab> {
                     ),
                   ),
                   IconButton(
-                    icon: Icon(Icons.tune, color: scheme.onSurfaceVariant),
+                    icon: Icon(Icons.accessibility_new, color: scheme.onSurfaceVariant),
                     tooltip: l10n.quickSettingsTooltip,
                     onPressed: () => mostrarAjustesRapidos(context),
                   ),
