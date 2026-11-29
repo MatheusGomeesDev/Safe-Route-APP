@@ -293,7 +293,7 @@ class _GravarTabState extends State<GravarTab> {
 
           Positioned(
             right: 16,
-            top: MediaQuery.of(context).padding.top + 16,
+            top: MediaQuery.of(context).viewPadding.top + 16,
             child: Column(
               children: [
                 FloatingActionButton.small(

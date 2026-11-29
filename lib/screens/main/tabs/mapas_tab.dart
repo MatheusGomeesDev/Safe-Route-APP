@@ -1,3 +1,4 @@
+import 'dart:ui' show DisplayFeatureType;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -58,7 +59,8 @@ class _MapasTabState extends State<MapasTab> {
     final scheme = Theme.of(context).colorScheme;
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (_) {
         final visual = PontoVisual.de(p.tipoPonto);
         return Padding(
@@ -69,22 +71,32 @@ class _MapasTabState extends State<MapasTab> {
             children: [
               Row(
                 children: [
-                  CircleAvatar(backgroundColor: visual.cor.withValues(alpha: 0.15), child: Icon(visual.icon, color: visual.cor)),
+                  CircleAvatar(
+                      backgroundColor: visual.cor.withValues(alpha: 0.15),
+                      child: Icon(visual.icon, color: visual.cor)),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       p.tipoPontoDescricao ?? p.tipoPonto,
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: scheme.onSurface),
+                      style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: scheme.onSurface),
                     ),
                   ),
                 ],
               ),
               if (p.descricao != null && p.descricao!.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text(p.descricao!, style: TextStyle(fontSize: 14, color: scheme.onSurface)),
+                Text(p.descricao!,
+                    style: TextStyle(fontSize: 14, color: scheme.onSurface)),
               ],
               const SizedBox(height: 10),
-              Text(l10n.registeredByLabel(p.nomeUsuario ?? l10n.anonymousFallback), style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+              Text(
+                  l10n.registeredByLabel(
+                      p.nomeUsuario ?? l10n.anonymousFallback),
+                  style:
+                      TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
             ],
           ),
         );
@@ -92,15 +104,36 @@ class _MapasTabState extends State<MapasTab> {
     );
   }
 
+  /// Topo livre da tela: maior entre a status bar e o recorte da câmera (punch-hole).
+  /// Usa viewPadding porque o padding pode vir zerado por Scaffolds aninhados.
+  double _alturaSegura(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    var topo = mq.viewPadding.top > mq.padding.top
+        ? mq.viewPadding.top
+        : mq.padding.top;
+    for (final f in mq.displayFeatures) {
+      if (f.type == DisplayFeatureType.cutout &&
+          f.bounds.top < 1 &&
+          f.bounds.bottom > topo) {
+        topo = f.bounds.bottom;
+      }
+    }
+    return topo;
+  }
+
   void _abrirNovoPonto() {
-    showDialog(context: context, builder: (_) => NovoPontoDialog(posicao: _centroAtual));
+    showDialog(
+        context: context,
+        builder: (_) => NovoPontoDialog(posicao: _centroAtual));
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final pontosProv = context.watch<PontosProvider>();
-    final pontosVisiveis = pontosProv.pontos.where((p) => _tiposAtivos.contains(p.tipoPonto)).toList();
+    final pontosVisiveis = pontosProv.pontos
+        .where((p) => _tiposAtivos.contains(p.tipoPonto))
+        .toList();
 
     return Scaffold(
       body: Stack(
@@ -131,7 +164,9 @@ class _MapasTabState extends State<MapasTab> {
                           color: Colors.white,
                           shape: BoxShape.circle,
                           border: Border.all(color: visual.cor, width: 1.5),
-                          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
+                          boxShadow: const [
+                            BoxShadow(color: Colors.black26, blurRadius: 4)
+                          ],
                         ),
                         child: Icon(visual.icon, color: visual.cor, size: 20),
                       ),
@@ -142,86 +177,103 @@ class _MapasTabState extends State<MapasTab> {
             ],
           ),
 
-          // Barra superior: busca "fake" + ação de lista
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 8)],
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.explore_outlined, color: AppTheme.primaryGreen, size: 20),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(l10n.mapTrailPointsLabel, style: const TextStyle(color: AppTheme.textMuted, fontSize: 14)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Material(
-                    color: Colors.white,
-                    shape: const CircleBorder(),
-                    elevation: 3,
-                    child: IconButton(
-                      icon: const Icon(Icons.list, color: AppTheme.primaryGreen),
-                      tooltip: l10n.viewListTooltip,
-                      onPressed: () {
-                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PontosScreen()));
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // Chips de filtro por tipo de ponto
+          // Barra superior (busca "fake" + lista) e chips de filtro num bloco só, empurrado
+          // para baixo da status bar / furo da câmera. Antes os chips ficavam num top fixo
+          // que ignorava o recorte e a barra acabava embaixo da câmera em alguns aparelhos.
           Positioned(
-            top: 76,
+            top: _alturaSegura(context) + 8,
             left: 0,
             right: 0,
-            child: SizedBox(
-              height: 40,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                children: _filtros.map((f) {
-                  final ativo = _tiposAtivos.contains(f.codigo);
-                  final visual = PontoVisual.de(f.codigo);
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: FilterChip(
-                      label: Text(f.label(l10n)),
-                      avatar: Icon(visual.icon, size: 16, color: ativo ? Colors.white : visual.cor),
-                      selected: ativo,
-                      showCheckmark: false,
-                      selectedColor: AppTheme.primaryGreen,
-                      backgroundColor: Colors.white,
-                      labelStyle: TextStyle(color: ativo ? Colors.white : AppTheme.textDark, fontSize: 12),
-                      onSelected: (sel) {
-                        setState(() {
-                          if (sel) {
-                            _tiposAtivos.add(f.codigo);
-                          } else {
-                            _tiposAtivos.remove(f.codigo);
-                          }
-                        });
-                      },
-                    ),
-                  );
-                }).toList(),
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            boxShadow: const [
+                              BoxShadow(color: Colors.black26, blurRadius: 8)
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.explore_outlined,
+                                  color: AppTheme.primaryGreen, size: 20),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(l10n.mapTrailPointsLabel,
+                                    style: const TextStyle(
+                                        color: AppTheme.textMuted,
+                                        fontSize: 14)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Material(
+                        color: Colors.white,
+                        shape: const CircleBorder(),
+                        elevation: 3,
+                        child: IconButton(
+                          icon: const Icon(Icons.list,
+                              color: AppTheme.primaryGreen),
+                          tooltip: l10n.viewListTooltip,
+                          onPressed: () {
+                            Navigator.of(context).push(MaterialPageRoute(
+                                builder: (_) => const PontosScreen()));
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                // Chips de filtro por tipo de ponto
+                SizedBox(
+                  height: 40,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    children: _filtros.map((f) {
+                      final ativo = _tiposAtivos.contains(f.codigo);
+                      final visual = PontoVisual.de(f.codigo);
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: FilterChip(
+                          label: Text(f.label(l10n)),
+                          avatar: Icon(visual.icon,
+                              size: 16,
+                              color: ativo ? Colors.white : visual.cor),
+                          selected: ativo,
+                          showCheckmark: false,
+                          selectedColor: AppTheme.primaryGreen,
+                          backgroundColor: Colors.white,
+                          labelStyle: TextStyle(
+                              color: ativo ? Colors.white : AppTheme.textDark,
+                              fontSize: 12),
+                          onSelected: (sel) {
+                            setState(() {
+                              if (sel) {
+                                _tiposAtivos.add(f.codigo);
+                              } else {
+                                _tiposAtivos.remove(f.codigo);
+                              }
+                            });
+                          },
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
             ),
           ),
 

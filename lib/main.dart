@@ -68,6 +68,15 @@ class SafeRouteApp extends StatelessWidget {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
+            // Celulares com fonte do sistema aumentada (comum em Samsung) estouravam o layout:
+            // limita a escala do texto para as telas manterem a proporção do protótipo.
+            builder: (context, child) {
+              final mq = MediaQuery.of(context);
+              return MediaQuery(
+                data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 0.85, maxScaleFactor: 1.0)),
+                child: child!,
+              );
+            },
             home: telaInicial,
           );
         },
