@@ -50,6 +50,8 @@ class SyncService {
           'latitudeEmergencia': o['latitudeEmergencia'],
           'longitudeEmergencia': o['longitudeEmergencia'],
           'observacoes': o['observacoes'],
+          // Horário em que o SOS foi acionado (offline), não o horário do reenvio.
+          'dataHoraAcionamento': o['dataHoraAcionamento'],
         },
       );
 
