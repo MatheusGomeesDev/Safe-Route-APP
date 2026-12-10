@@ -12,6 +12,7 @@ class SyncService {
 
   void iniciarMonitoramento() {
     _subscription?.cancel();
+    sincronizarDadosPendentes();
     _subscription = Connectivity().onConnectivityChanged.listen((results) {
       if (results.any((result) => result != ConnectivityResult.none)) {
         sincronizarDadosPendentes();
@@ -62,7 +63,7 @@ class SyncService {
   }
 
   Future<void> _sincronizarGpsPendente() async {
-    final registros = await AppDatabase.instance.listarLocalizacoesPendentes(0);
+    final registros = await AppDatabase.instance.listarLocalizacoesPendentes();
     if (registros.isEmpty) return;
 
     // Agrupa por idAtividade

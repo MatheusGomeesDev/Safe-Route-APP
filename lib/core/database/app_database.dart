@@ -116,18 +116,20 @@ class AppDatabase {
     });
   }
 
-  Future<List<Map<String, dynamic>>> listarLocalizacoesPendentes(int idAtividade) async {
+  Future<List<Map<String, dynamic>>> listarLocalizacoesPendentes({int? idAtividade}) async {
     if (kIsWeb) {
       return _webLocalizacoesPendentes
-          .where((p) => p['idAtividade'] == idAtividade && p['statusEnvio'] == 'PENDENTE')
+          .where((p) =>
+              (idAtividade == null || p['idAtividade'] == idAtividade) &&
+              p['statusEnvio'] == 'PENDENTE')
           .toList();
     }
 
     final db = await database;
     return await db!.query(
       'localizacoesPendentes',
-      where: 'idAtividade = ? AND statusEnvio = ?',
-      whereArgs: [idAtividade, 'PENDENTE'],
+      where: idAtividade == null ? 'statusEnvio = ?' : 'idAtividade = ? AND statusEnvio = ?',
+      whereArgs: idAtividade == null ? ['PENDENTE'] : [idAtividade, 'PENDENTE'],
       orderBy: 'dataHoraRegistro ASC',
     );
   }
