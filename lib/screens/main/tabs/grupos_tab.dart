@@ -41,8 +41,8 @@ class _GruposTabState extends State<GruposTab> {
     return perfil == AppConstants.perfilResgate || perfil == AppConstants.perfilAdmin;
   }
 
-  bool _souLiderOuStaff(EquipeResgateModel equipe) {
-    if (_souAutorizadoBusca) return true;
+  bool _souLiderOuAdmin(EquipeResgateModel equipe) {
+    if (context.read<AuthProvider>().usuarioLogado?.perfil == AppConstants.perfilAdmin) return true;
     final idUsuario = context.read<AuthProvider>().usuarioLogado?.idUsuario;
     return equipe.idUsuarioLider != null && equipe.idUsuarioLider == idUsuario;
   }
@@ -293,7 +293,7 @@ class _GruposTabState extends State<GruposTab> {
     final scheme = Theme.of(context).colorScheme;
     final souMembroDesta = grupos.minhaEquipe?.idEquipe == eq.idEquipe;
     final jaSolicitei = grupos.jaSolicitouEntrada(eq.idEquipe);
-    final souGerente = _souLiderOuStaff(eq);
+    final souGerente = _souLiderOuAdmin(eq);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
