@@ -26,6 +26,17 @@ class GruposProvider extends ChangeNotifier {
   bool souMembroAprovado() => _minhaEquipe != null;
   List<MembroEquipeModel> solicitacoesDaEquipe(int idEquipe) => _solicitacoesPorEquipe[idEquipe] ?? [];
 
+  void limpar() {
+    _ocorrencias = [];
+    _equipes = [];
+    _minhaEquipe = null;
+    _idsEquipesSolicitadas.clear();
+    _solicitacoesPorEquipe = {};
+    _carregando = false;
+    _erro = null;
+    notifyListeners();
+  }
+
   Future<void> carregarTudo() async {
     _carregando = true;
     _erro = null;

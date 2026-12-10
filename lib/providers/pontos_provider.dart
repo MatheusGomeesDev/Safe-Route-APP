@@ -12,6 +12,13 @@ class PontosProvider extends ChangeNotifier {
   bool get carregando => _carregando;
   String? get erro => _erro;
 
+  void limpar() {
+    _pontos = [];
+    _carregando = false;
+    _erro = null;
+    notifyListeners();
+  }
+
   Future<void> carregarPontos() async {
     _carregando = true;
     notifyListeners();

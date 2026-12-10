@@ -80,4 +80,12 @@ class OcorrenciaProvider extends ChangeNotifier {
     _mensagemRetorno = null;
     notifyListeners();
   }
+
+  void limpar() {
+    _enviandoSos = false;
+    _statusEnvioSos = null;
+    _mensagemRetorno = null;
+    _ocorrenciaAtiva = null;
+    notifyListeners();
+  }
 }

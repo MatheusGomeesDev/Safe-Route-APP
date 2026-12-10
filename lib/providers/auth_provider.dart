@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../core/database/app_database.dart';
 import '../core/network/api_client.dart';
+import '../core/services/sync_service.dart';
 import '../core/storage/local_storage_service.dart';
 import '../l10n/app_localizations.dart';
 import '../models/usuario_model.dart';
@@ -113,6 +115,8 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    await SyncService.instance.sincronizarDadosPendentes();
+    await AppDatabase.instance.limparBanco();
     await LocalStorageService.limparSessao();
     _usuarioLogado = null;
     notifyListeners();

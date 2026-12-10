@@ -19,6 +19,16 @@ class ResgateProvider extends ChangeNotifier {
   bool get carregando => _carregando;
   String? get erro => _erro;
 
+  void limpar() {
+    _ocorrencias = [];
+    _ocorrenciaSelecionada = null;
+    _equipes = [];
+    _minhaEquipe = null;
+    _carregando = false;
+    _erro = null;
+    notifyListeners();
+  }
+
   Future<void> carregarOcorrenciasAtivas() async {
     _carregando = true;
     notifyListeners();

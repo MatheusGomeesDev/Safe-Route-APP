@@ -4,7 +4,11 @@ import '../../../core/constants/app_constants.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/atividade_provider.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../providers/grupos_provider.dart';
 import '../../../providers/locale_provider.dart';
+import '../../../providers/ocorrencia_provider.dart';
+import '../../../providers/pontos_provider.dart';
+import '../../../providers/resgate_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../auth/login_screen.dart';
 import '../../trilheiro/contatos_screen.dart';
@@ -209,6 +213,11 @@ class _VoceTabState extends State<VoceTab> {
               icon: const Icon(Icons.logout),
               label: Text(l10n.logoutButton),
               onPressed: () async {
+                context.read<AtividadeProvider>().limpar();
+                context.read<OcorrenciaProvider>().limpar();
+                context.read<PontosProvider>().limpar();
+                context.read<ResgateProvider>().limpar();
+                context.read<GruposProvider>().limpar();
                 await auth.logout();
                 if (context.mounted) {
                   Navigator.of(context).pushAndRemoveUntil(

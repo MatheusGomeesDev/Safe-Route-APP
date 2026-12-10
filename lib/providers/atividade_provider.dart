@@ -246,6 +246,17 @@ class AtividadeProvider extends ChangeNotifier {
     return null;
   }
 
+  void limpar() {
+    _pararRastreamentoGps();
+    _atividadeAtiva = null;
+    _historico = [];
+    _rotaGpsAtual = [];
+    _posicaoAtual = null;
+    _carregando = false;
+    _erro = null;
+    notifyListeners();
+  }
+
   @override
   void dispose() {
     _pararRastreamentoGps();
