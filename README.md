@@ -16,7 +16,7 @@
 
 SafeRoute (*Rota Segura*) lets hikers plan a trip, record their route by GPS and send an SOS even
 without signal. Rescue teams see active incidents on a map and split the search area into sectors.
-The backend lives in [Safe-Route-API](https://github.com/MatheusGomeesDev/Safe-Route-API).
+The backend lives in [Safe-Route-API](https://github.com/matheusdcgomes/Safe-Route-API).
 
 It was built as the capstone project (TCC) of the Systems Analysis and Development program at
 Universidade Tuiuti do Paraná (Curitiba, Brazil) in 2026, and is a working prototype.
@@ -77,10 +77,10 @@ Universidade Tuiuti do Paraná (Curitiba, Brazil) in 2026, and is a working prot
 ## Getting started
 
 **Requirements:** [Flutter](https://docs.flutter.dev/get-started/install) 3 and the
-[SafeRoute API](https://github.com/MatheusGomeesDev/Safe-Route-API) running.
+[SafeRoute API](https://github.com/matheusdcgomes/Safe-Route-API) running.
 
 ```bash
-git clone https://github.com/MatheusGomeesDev/Safe-Route-APP.git
+git clone https://github.com/matheusdcgomes/Safe-Route-APP.git
 cd Safe-Route-APP
 flutter pub get
 ```
@@ -97,7 +97,7 @@ The API address is passed with `--dart-define=API_BASE_URL=...`. Without it, the
 
 Sign in with one of the API's demo accounts, for example `trilheiro@rotasegura.test` (hiker) or
 `admin@rotasegura.test` (admin), password `RotaSegura377`. All accounts are listed in the
-[seed README](https://github.com/MatheusGomeesDev/Safe-Route-API/blob/main/db_seed/README.md).
+[seed README](https://github.com/matheusdcgomes/Safe-Route-API/blob/main/db_seed/README.md).
 
 ## Project structure
 

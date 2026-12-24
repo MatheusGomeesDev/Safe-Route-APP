@@ -16,7 +16,7 @@
 
 O SafeRoute (*Rota Segura*) permite ao trilheiro planejar a saída, gravar o percurso por GPS e enviar
 um SOS mesmo sem sinal. As equipes de resgate veem as ocorrências ativas no mapa e dividem a área de
-busca em setores. O backend está em [Safe-Route-API](https://github.com/MatheusGomeesDev/Safe-Route-API).
+busca em setores. O backend está em [Safe-Route-API](https://github.com/matheusdcgomes/Safe-Route-API).
 
 Protótipo funcional desenvolvido como Trabalho de Conclusão de Curso (Projeto Interdisciplinar V) do
 curso de Tecnologia em Análise e Desenvolvimento de Sistemas da Universidade Tuiuti do Paraná
@@ -79,10 +79,10 @@ curso de Tecnologia em Análise e Desenvolvimento de Sistemas da Universidade Tu
 ## Como rodar
 
 **Pré-requisitos:** [Flutter](https://docs.flutter.dev/get-started/install) 3 e a
-[SafeRoute API](https://github.com/MatheusGomeesDev/Safe-Route-API) rodando.
+[SafeRoute API](https://github.com/matheusdcgomes/Safe-Route-API) rodando.
 
 ```bash
-git clone https://github.com/MatheusGomeesDev/Safe-Route-APP.git
+git clone https://github.com/matheusdcgomes/Safe-Route-APP.git
 cd Safe-Route-APP
 flutter pub get
 ```
@@ -99,7 +99,7 @@ O endereço da API é passado com `--dart-define=API_BASE_URL=...`. Sem ele, o a
 
 Para entrar, use uma das contas de demonstração da API, por exemplo `trilheiro@rotasegura.test`
 (trilheiro) ou `admin@rotasegura.test` (administrador), com a senha `RotaSegura377`. A lista completa
-está no [README do seed](https://github.com/MatheusGomeesDev/Safe-Route-API/blob/main/db_seed/README.pt-BR.md).
+está no [README do seed](https://github.com/matheusdcgomes/Safe-Route-API/blob/main/db_seed/README.pt-BR.md).
 
 ## Estrutura
 
